@@ -1,0 +1,109 @@
+Interview Preparation — Project Classification Map
+
+Root: Interview_preparation_questions/
+
+────────────────────────────────────────
+1) Career / Intro (root)
+
+Career_Interview/
+  - interview intro
+  - Vaadin 7 frontend and backend interview explanation
+  - Things to add in Resume
+  - MuhammadAfham_JavaBackendDeveloper_5yr.pdf
+
+────────────────────────────────────────
+2) src/ — topic areas
+
+| Area | Path | Contents |
+| ---- | ---- | -------- |
+| Java core | `src/JavaQuestions/` | Streams, Collections, Threads, GC, String… (see README_Folders) |
+| OOPs | `src/OOPs_Object_oriented_programming/` | Abstraction, Inheritance, Polymorphism, SOLID, constructors… |
+| Spring Boot | `src/Springboot_Interview_Questions/` | Beans, MVC, AOP, Security, Redis, Transactions… |
+| Microservices | `src/microservices/` | Kafka/RabbitMQ, Saga, Gateway, Eureka, scaling |
+| MySQL / JPA | `src/MySqlQuestions/` | SQL, keys, indexing, JPA/Hibernate, DBA |
+| AWS | `src/AWS/` | EC2, RDS, S3 |
+| Docker | `src/Docker/` | Images, compose, networking, volumes |
+| DevOps / Net | `src/DevOps_and_Operation/` | TCP/HTTP/DNS, WAF, Jenkins, K8s, Agile |
+| System Design | `src/System_Design/` | Google Docs collab, architecture doc |
+| Quarkus | `src/Quarkus_Interview_Questions/` | Quarkus vs Spring, CDI, Panache, security |
+| AI | `src/AI_Interview_Questions/` | OCI AI Foundations, Agentic AI, GenAI/RAG notes |
+| English | `src/English_Revision/` | Quick English notes |
+| Puzzles | `src/Puzzles_Misc/` | Lateral puzzles / misc |
+
+────────────────────────────────────────
+3) JavaQuestions subfolders
+
+See: `src/JavaQuestions/README_Folders`
+
+MapSetHashMapHashSetListArray | Streams | Future_CompletableFuture
+Threading_Concurrency | Exceptions | Static_Variables | String
+Optional_Functional | Equals_Compare | Wrapper_Primitives | Memory_GC
+SerializationVsDeSerialization | Reflection_Proxy | DesignPattern | DSA
+GenericsExamples | Java_17_features | java_tricky_question | Misc_*
+
+────────────────────────────────────────
+4) Spring Boot subfolders
+
+| Folder | Topics |
+| ------ | ------ |
+| Beans_DI_IoC | @Component, @Bean, DI, starters, config |
+| MVC_Web_REST | DispatcherServlet, controllers, REST, webhooks |
+| AOP_Proxy | Pointcut, advice, proxy, self-invocation |
+| Transactions | @Transactional, isolation, JTA |
+| Security_Auth | JWT, OAuth, Keycloak, CSRF, rate limit |
+| Caching_Redis | Cache, Redis, Hazelcast, circuit breaker |
+| Data_JPA | Repository, JDBC, Hikari, Specs |
+| Async_Performance | @Async, perf, MinIO, SMPP |
+| Ops_Docker_Testing | Docker/K8s notes, testing |
+
+────────────────────────────────────────
+5) MySQL subfolders
+
+| Folder | Topics |
+| ------ | ------ |
+| SQL_Basics | Joins, DDL/DML, types, engines |
+| Keys_Constraints | PK/FK, ACID, triggers, procedures |
+| Indexing | Clustered, composite, covering, EXPLAIN |
+| JPA_Hibernate | Entity lifecycle, N+1, pagination, JPQL |
+| DBA_Architecture | Replication, backup, ETL, modeling, CTE |
+| scenerioQuestion | Scenario drills |
+
+────────────────────────────────────────
+6) Microservices subfolders
+
+| Folder | Topics |
+| ------ | ------ |
+| RabbitMQ_and_Kafka | Kafka/RabbitMQ interview + scenarios |
+| Patterns_Communication | Saga, gRPC, tracing, scaling, idempotency |
+| Spring_Cloud | Gateway-related notes, WebFlux, overview |
+| seviceRegisteryEureka | Eureka |
+| springCloudGateway | Gateway |
+
+────────────────────────────────────────
+7) DevOps subfolders
+
+| Folder | Topics |
+| ------ | ------ |
+| Network_Protocols | TCP/UDP/HTTP/DNS/CDN/NAT/IP |
+| Security_Edge | WAF, DDoS |
+| CI_CD_Kubernetes | Jenkins, K8s, repo migrate |
+| Linux_Agile | Linux dirs, Agile |
+
+────────────────────────────────────────
+8) AI note
+
+`AI_Interview_Questions/Agentic_AI_Foundation/` may contain a large `.venv`
+(learning project). Prefer not to commit venv; keep lessons/notes only if possible.
+
+────────────────────────────────────────
+9) How to study (suggested order)
+
+1. Career_Interview → intro + projects
+2. OOPs_Object_oriented_programming
+3. JavaQuestions (Collections → Streams → Threads → Exceptions)
+4. MySqlQuestions (SQL → Indexing → JPA)
+5. Springboot_Interview_Questions (Beans → MVC → Security → Tx)
+6. microservices + Kafka
+7. AWS + Docker + DevOps
+8. System_Design
+9. Quarkus / AI as needed

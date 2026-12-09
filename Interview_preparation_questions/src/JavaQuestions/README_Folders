@@ -1,0 +1,31 @@
+JavaQuestions — folder map
+
+Full project map: `../../PROJECT_CLASSIFICATION`
+
+| Folder                         | What is inside                                      |
+| ------------------------------ | --------------------------------------------------- |
+| MapSetHashMapHashSetListArray  | HashMap, HashSet, List, ArrayList, Queue, Stack…    |
+| Streams                        | Stream API, map/flatMap, parallel stream            |
+| Future_CompletableFuture       | Future, CompletableFuture chaining                  |
+| Threading_Concurrency          | Thread, sync, deadlock, volatile, virtual threads   |
+| Exceptions                     | Exception types, throw/throws, finally              |
+| Static_Variables               | static, instance vs class variables                 |
+| String                         | String / Buffer / Builder, immutability, intern     |
+| Optional_Functional            | Optional, Lambda, Predicate, Function, HOF          |
+| Equals_Compare                 | == vs equals, compareTo, Comparable/Comparator      |
+| Wrapper_Primitives             | Wrapper, autoboxing, Integer cache                  |
+| Memory_GC                      | Heap/stack, GC types, JDK/JRE/JVM, JIT              |
+| SerializationVsDeSerialization | Serialization notes/code                            |
+| Reflection_Proxy               | Reflection, Dynamic Proxy                           |
+| DesignPattern                  | Design patterns                                     |
+| DSA                            | Algorithms / practice problems                      |
+| GenericsExamples               | Generics                                            |
+| Java_17_features               | Modern Java (switch, pattern matching, Date-Time)   |
+| java_tricky_question           | Tricky questions                                    |
+| MethodChaining                 | Method chaining demo                                |
+| ShallowCopyVsDeepCopy          | Shallow vs deep copy                                |
+| Misc_Interview                 | Misc interview Qs                                   |
+| Misc_Code_Demos                | Small demo .java files                              |
+
+OOPs (sibling folder, not inside JavaQuestions):
+  `src/OOPs_Object_oriented_programming`
