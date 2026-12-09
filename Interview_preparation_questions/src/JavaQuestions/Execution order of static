@@ -1,34 +1,37 @@
-This is a very common interview topic 👍
-I’ll explain execution order of static block, constructor, and static method in Java — step by step, with a clear example.
+🔹 Execution Order: static block, instance block, constructor, static method
 
-🔹 Execution Order in Java (High Level)
+Full order when a class is used:
 
-When a class is used, Java follows this order:
+1️⃣ Class loading / initialization
+   - Static variables
+   - Static blocks
+   (top to bottom, once per class loader)
 
-1️⃣ Static variables
-2️⃣ Static blocks
-⬇
-3️⃣ main() method
-⬇
+2️⃣ main() starts (if this class is entry point)
+
+3️⃣ Static methods → only when explicitly called
+
 4️⃣ Object creation (new)
+   - Instance variables
+   - Instance initializer blocks `{ }`
+   - Constructor
+   (every time you create an object)
 
-Instance variables
+---
 
-Instance blocks
+🧩 Example
 
-Constructor
-
-⚠️ Static methods execute only when explicitly called
-
-🧩 Example Program (Must-Remember)
 class Test {
-
     static {
         System.out.println("1. Static Block");
     }
 
+    {
+        System.out.println("4. Instance Block");
+    }
+
     Test() {
-        System.out.println("4. Constructor");
+        System.out.println("5. Constructor");
     }
 
     static void staticMethod() {
@@ -37,89 +40,58 @@ class Test {
 
     public static void main(String[] args) {
         System.out.println("2. Main Method");
-
         staticMethod();
-
         Test t = new Test();
     }
 }
 
-▶️ Step-by-Step Execution
-Step 1️⃣ Class Loading
-
-JVM loads class Test
-
-Executes static block
-
-1. Static Block
-
-Step 2️⃣ main() Starts
-2. Main Method
-
-Step 3️⃣ Static Method Call
-
-Executes only when called
-
-3. Static Method
-
-Step 4️⃣ Object Creation
-
-Constructor executes
-
-4. Constructor
-
-🖨️ Final Output
+🖨️ Output:
 1. Static Block
 2. Main Method
 3. Static Method
-4. Constructor
+4. Instance Block
+5. Constructor
 
-🔍 Important Rules (Interview Gold)
-✔ Static Block
+---
 
-Executes once
+▶️ Why this order?
+1. JVM loads Test → runs static block first
+2. main() starts
+3. staticMethod() runs only because main called it
+4. new Test() → instance block, then constructor
 
-Executes when class is loaded
+---
 
-Used for static initialization
+👨‍👩‍👧 Parent–Child order (very common question)
 
-✔ Constructor
+On first use of Child:
+1. Parent static vars/blocks
+2. Child static vars/blocks
 
-Executes every time object is created
+On new Child():
+3. Parent instance vars/blocks
+4. Parent constructor
+5. Child instance vars/blocks
+6. Child constructor
 
-Used to initialize instance variables
+---
 
-✔ Static Method
+🔍 Rules
+✔ Static block → once, at class load/init; for static setup
+✔ Instance block → every object, before constructor
+✔ Constructor → every object; init instance state
+✔ Static method → never auto-runs; must call explicitly; only static members directly
 
-Does not execute automatically
+---
 
-Must be called explicitly
+❌ Interview traps
+- Constructor before static block? → No
+- Static method auto-run? → No (except main as entry)
+- Static block how many times? → Once per class loading
+- Instance block vs constructor? → Instance block runs first, then constructor
 
-Can access only static members
+---
 
-❌ Common Interview Traps
-❓ Will constructor execute before static block?
-
-No ❌
-Static block always executes first.
-
-❓ Will static method run automatically?
-
-No ❌
-Only runs when called.
-
-❓ How many times static block runs?
-
-Once per class loading
-
-🧠 Memory View (Quick)
-
-Static block → Method Area
-
-Constructor → Heap (object creation)
-
-Static method → Method Area
-
-🟢 One-Line Interview Answer
-
-Static blocks execute first during class loading, constructors execute on object creation, and static methods execute only when explicitly called.
+🟢 One-liner
+Static init runs once at class load; instance block + constructor run per object; static methods run only when called.
+Parent static → Child static → Parent instance/ctor → Child instance/ctor.

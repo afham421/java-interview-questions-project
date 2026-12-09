@@ -1,0 +1,121 @@
+Data Warehousing
+
+What is a Data Warehouse?
+
+A data warehouse is a central repository optimized for analytics and reporting
+(OLAP), not day-to-day transactional processing (OLTP).
+
+You load data from multiple operational systems, clean/integrate it,
+and store it in a structure that supports fast historical analysis.
+
+
+────────────────────────────────────────
+OLTP vs OLAP / Warehouse
+
+| Aspect        | OLTP (app DB)              | Data Warehouse (OLAP)           |
+| ------------- | -------------------------- | ------------------------------- |
+| Purpose       | Transactions (CRUD)        | Analytics / reporting           |
+| Workload      | Many short writes/reads    | Complex reads, aggregates       |
+| Design        | Normalized (3NF)           | Often star/snowflake (denorm)   |
+| History       | Current / recent           | Historical trends               |
+| Users         | App + ops                  | Analysts, BI, management        |
+| Example       | Order entry system         | Sales dashboard by region/year  |
+
+
+────────────────────────────────────────
+Core warehouse concepts
+
+1) Subject-oriented
+   Organized around subjects (sales, finance, customers) not one app screen.
+
+2) Integrated
+   Data from many sources combined with common definitions (same customer ID meaning).
+
+3) Time-variant
+   Stores history (snapshots over time) for trend analysis.
+
+4) Non-volatile
+   Data is loaded in batches; users mostly read, not update row-by-row like OLTP.
+
+
+────────────────────────────────────────
+Common warehouse schemas
+
+Star schema (most interview-friendly):
+  - Fact table: measurable events (sales_amount, quantity) + foreign keys
+  - Dimension tables: descriptive context (Date, Product, Customer, Store)
+
+Snowflake schema:
+  - Dimensions are normalized into sub-dimensions
+  - Less redundancy, more joins
+
+Fact types (names you may hear):
+  - Transactional facts (one row per event)
+  - Periodic snapshot facts
+  - Accumulating snapshot facts (lifecycle of an order)
+
+
+────────────────────────────────────────
+Typical architecture (high level)
+
+Sources (MySQL/Oracle/ERP/files)
+        ↓
+   ETL / ELT layer
+        ↓
+ Staging → Warehouse (facts/dims) → Marts (optional)
+        ↓
+   BI / reports / dashboards
+
+Staging = temporary landing area for raw/cleansed loads.
+Data mart = department-focused subset (e.g. Finance mart).
+
+
+────────────────────────────────────────
+Related ideas interviewers ask
+
+- Slowly Changing Dimensions (SCD): how to handle attribute changes over time
+    Type 1: overwrite
+    Type 2: new row with effective dates (keeps history)
+    Type 3: limited previous-value columns
+- Grain of a fact: what one fact row represents (e.g. one line item per day)
+- Surrogate keys on dimensions (warehouse-generated IDs) vs natural keys
+- ETL vs ELT (transform before load vs load then transform in warehouse)
+
+
+────────────────────────────────────────
+Why companies use warehouses
+
+- Single source of truth for reporting
+- Offload heavy analytics from production OLTP DB
+- Historical analysis and KPIs
+- Consistent metrics across departments
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: What is a data warehouse?
+A: Central analytical database that integrates historical data from multiple
+   sources for reporting, not transactional processing.
+
+Q: Star vs snowflake?
+A: Star = denormalized dimensions around a fact (simpler, fewer joins).
+   Snowflake = normalized dimensions (more joins, less redundancy).
+
+Q: Why not run reports on production MySQL?
+A: Heavy aggregates can hurt OLTP performance; schemas differ; history/integration
+   needs are better served by a warehouse + ETL.
+
+Q: Role of DBA / data modeller here?
+A: Design fact/dim models, ensure load integrity, tune storage/indexes/partitions,
+   monitor ETL jobs, and protect availability of the analytics platform.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+A data warehouse stores integrated historical data for analytics (OLAP),
+usually via star/snowflake schemas with fact and dimension tables.
+Data arrives through ETL/ELT from operational systems. Unlike OLTP databases
+optimized for transactions and normalization, warehouses prioritize query
+performance for reporting and trend analysis.

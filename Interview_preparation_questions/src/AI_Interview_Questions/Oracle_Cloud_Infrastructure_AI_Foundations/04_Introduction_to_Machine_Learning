@@ -1,0 +1,115 @@
+Q: What is Machine Learning?
+
+One line:
+ML is teaching computers to learn patterns from data and make predictions/decisions without being explicitly programmed for every case.
+
+────────────────────────────────────────
+🔹 ML vs traditional programming
+
+Traditional:
+  Rules written by humans → program applies rules → output
+
+ML:
+  Data + answers → model learns rules/patterns → predicts on new data
+
+
+────────────────────────────────────────
+🔹 Main types of Machine Learning
+
+1) Supervised Learning
+   - Labeled data (X → y)
+   - Learn mapping from inputs to known outputs
+   - Subtypes: Regression, Classification
+
+2) Unsupervised Learning
+   - No labels
+   - Find structure/groups/patterns
+   - Examples: clustering, dimensionality reduction
+
+3) Reinforcement Learning
+   - Agent learns by interacting with environment
+   - Feedback as rewards / penalties
+   - Goal: maximize long-term reward
+
+
+────────────────────────────────────────
+🔹 Supervised vs Unsupervised vs RL (quick table)
+
+| Type          | Data                 | Goal                         | Example                |
+| ------------- | -------------------- | ---------------------------- | ---------------------- |
+| Supervised    | Labeled              | Predict known target         | Spam detection         |
+| Unsupervised  | Unlabeled            | Discover structure           | Customer segments      |
+| Reinforcement | Rewards from actions | Learn best policy/strategy   | Game playing, robotics |
+
+
+────────────────────────────────────────
+🔹 Typical ML workflow
+
+1. Define problem (classification? regression?)
+2. Collect data
+3. Clean / prepare features
+4. Split train / validation / test
+5. Choose model
+6. Train
+7. Evaluate metrics
+8. Tune
+9. Deploy + monitor
+
+
+────────────────────────────────────────
+🔹 Train / Validation / Test (must know)
+
+Training set:
+  Model learns from this
+
+Validation set:
+  Tune hyperparameters / compare models
+
+Test set:
+  Final unbiased check on unseen data
+
+Why split?
+  To measure generalization — not just memorization.
+
+
+────────────────────────────────────────
+🔹 Overfitting vs Underfitting
+
+Underfitting:
+  Model too simple → high error on train and test
+  Misses real patterns
+
+Overfitting:
+  Model memorizes training data → low train error, high test error
+  Poor on new data
+
+Fixes for overfitting:
+  - more data
+  - simpler model
+  - regularization
+  - dropout (DL)
+  - cross-validation
+  - early stopping
+
+
+────────────────────────────────────────
+🔹 Classic ML algorithms (non-deep)
+
+- Linear Regression
+- Logistic Regression
+- Decision Tree
+- Random Forest
+- Gradient Boosting (XGBoost/LightGBM)
+- SVM
+- K-Nearest Neighbors
+- K-Means (unsupervised)
+- PCA (unsupervised)
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Machine Learning learns patterns from data. Supervised learning predicts from
+labeled examples (regression/classification). Unsupervised finds structure without
+labels. Reinforcement learning learns actions from rewards. Good ML means good
+data splits and checking generalization, not only training accuracy.”

@@ -1,0 +1,131 @@
+Database Replication and Clustering
+
+JD focus: “Knowledge of clustering and replication services.”
+
+
+────────────────────────────────────────
+What is Replication?
+
+Replication copies data from a primary (source/master) database to one or more
+replicas (secondaries/slaves) so reads can scale and failover is possible.
+
+Goals:
+  - High availability (promote replica if primary fails)
+  - Read scaling (send SELECTs to replicas)
+  - Geographic distribution / disaster recovery
+  - Offload reporting / backups from primary
+
+
+────────────────────────────────────────
+Common replication patterns
+
+1) Asynchronous replication
+   Primary commits, then ships changes; replica may lag.
+   Pros: primary stays fast
+   Cons: possible data loss on sudden primary crash (unshipped txns)
+
+2) Synchronous replication
+   Commit waits until replica acknowledges.
+   Pros: stronger durability across nodes
+   Cons: higher write latency; replica outage can block primary
+
+3) Semi-synchronous
+   Middle ground: wait for at least one replica ack (MySQL/InnoDB style configs)
+
+4) Logical vs physical
+   Logical: replicate SQL / row events (MySQL binlog ROW/STATEMENT/MIXED)
+   Physical: copy data pages / redo (e.g. some Oracle / Postgres physical setups)
+
+
+────────────────────────────────────────
+MySQL replication (interview essentials)
+
+- Binary log (binlog) on source records changes
+- Replica IO thread pulls events; SQL/applier thread applies them
+- Formats: STATEMENT, ROW (preferred for safety), MIXED
+- GTID (Global Transaction IDs) simplify failover/topology changes
+- Monitor: Seconds_Behind_Source / lag, replication errors, IO/SQL thread status
+
+Useful checks (conceptual):
+  SHOW REPLICA STATUS;   -- (older docs: SHOW SLAVE STATUS)
+  Watch lag, Last_Error, and whether threads are running
+
+
+────────────────────────────────────────
+What is Clustering?
+
+Clustering = multiple database nodes working together as one logical service
+for availability and/or scale. Exact meaning depends on product:
+
+| Product idea              | Rough meaning                                      |
+| ------------------------- | -------------------------------------------------- |
+| MySQL Group Replication / InnoDB Cluster | Multi-primary or single-primary HA group |
+| MySQL NDB Cluster         | Shared-nothing distributed engine                  |
+| Oracle RAC                | Multiple instances, shared storage                 |
+| SQL Server Always On AG   | Availability groups / replicas                     |
+| Galera (MariaDB/MySQL)    | Synchronous multi-master clustering                |
+
+Interview tip: don’t mix “replication” and “cluster” as identical —
+replication is often one-way copy; clustering usually implies coordinated HA/membership.
+
+
+────────────────────────────────────────
+Replication vs Clustering (quick)
+
+|                | Replication                         | Clustering                              |
+| -------------- | ----------------------------------- | --------------------------------------- |
+| Main idea      | Copy data to other servers          | Coordinated multi-node DB service       |
+| Typical use    | Read scale, DR, backup offload      | HA, automatic failover, sometimes scale |
+| Consistency    | Often eventual / lag possible       | Product-specific; often stricter        |
+| Complexity     | Lower entry                         | Higher ops complexity                   |
+
+
+────────────────────────────────────────
+Failover & split-brain (must know)
+
+Failover: promote a replica to primary when primary dies.
+Split-brain: two nodes both think they are primary → divergent data (bad).
+
+Mitigations:
+  - Quorum / fencing
+  - Single writer enforcement
+  - Clear promotion procedures + monitoring
+  - Never write to old primary after promotion without reconcile
+
+
+────────────────────────────────────────
+DBA responsibilities
+
+- Design topology (async vs sync, number of replicas)
+- Monitor lag and replication health
+- Test failover regularly
+- Keep replicas for reporting/backups without overloading primary
+- Secure replication channels (TLS, dedicated users, least privilege)
+- Document RPO/RTO expectations with business
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Why use replication?
+A: Availability, read scaling, DR, and isolating heavy reporting from primary.
+
+Q: What is replication lag?
+A: Delay between primary commit and replica applying the same change.
+   Causes: slow network/disk, large transactions, underpowered replica.
+
+Q: Can apps write to replicas?
+A: Usually no for classic async replicas (stale/conflict risk). Some multi-primary
+   clusters allow it with conflict handling — know your product rules.
+
+Q: Clustering benefit?
+A: Reduce downtime via coordinated failover and (depending on product) scale.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Replication copies changes from a primary to replicas for HA, read scale, and DR.
+It can be async (faster primary, possible lag/loss) or sync/semi-sync (safer, slower).
+Clustering coordinates multiple nodes as a HA service (InnoDB Cluster, RAC, Always On).
+DBAs monitor lag, test failover, prevent split-brain, and match topology to RPO/RTO.

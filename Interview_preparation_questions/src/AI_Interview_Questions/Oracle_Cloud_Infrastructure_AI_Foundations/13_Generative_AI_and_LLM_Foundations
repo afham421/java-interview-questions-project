@@ -1,0 +1,121 @@
+Generative AI & LLM Foundations (OCI AI Foundations — Module 5)
+
+Skill Check: Gen AI Basics (pass ≥ 80%)
+
+────────────────────────────────────────
+🔹 Generative AI vs Discriminative AI
+
+Discriminative:
+  Predict label / value (classify spam, predict price).
+
+Generative:
+  Create new content that looks like training distribution
+  (text, code, images, audio, summaries).
+
+Examples:
+  - Chat assistants
+  - Code generation
+  - Image generation
+  - Document drafting / rewriting
+
+
+────────────────────────────────────────
+🔹 Large Language Models (LLMs)
+
+What they are:
+  Large Transformer-based models trained on massive text to predict next tokens
+  (and, after alignment, follow instructions).
+
+What they’re good at:
+  Q&A, summarization, translation, coding help, drafting, extraction.
+
+Limits:
+  - Can hallucinate (sound confident but wrong)
+  - Knowledge cutoff / missing private enterprise data
+  - Need grounding (RAG), tools, or fine-tuning for business truth
+
+
+────────────────────────────────────────
+🔹 Transformers (Part 1 & 2) — must know
+
+Core idea: process tokens in parallel using attention, not step-by-step like RNN.
+
+Key building blocks:
+  1) Tokenization — text → token IDs
+  2) Embeddings — tokens → vectors
+  3) Positional encoding — order information
+  4) Self-attention — “which tokens matter to each other?”
+  5) Feed-forward layers + residual/norm stacks
+  6) Decoder generates next tokens (autoregressive LLMs)
+
+Why Transformers won NLP:
+  - Parallel training (faster than RNN)
+  - Long-range dependencies via attention
+  - Scales well with data + parameters + compute
+
+Interview one-liner:
+  “Transformers use self-attention so each token can weigh every other token;
+   that powers modern LLMs.”
+
+
+────────────────────────────────────────
+🔹 Prompt Engineering
+
+Craft inputs so the model behaves better without changing weights.
+
+Useful techniques:
+  - Clear instructions + role (“You are a DBA assistant…”)
+  - Constraints (format, length, tone)
+  - Few-shot examples
+  - Step-by-step / chain-of-thought style prompting (where allowed)
+  - Output schemas (JSON, bullet list, SQL only)
+
+Bad prompt: “Tell me about sales.”
+Good prompt: “Summarize Q3 sales vs Q2 in 5 bullets; use only the numbers below; if missing, say Unknown.”
+
+
+────────────────────────────────────────
+🔹 Customize LLMs with your data
+
+Ways to specialize a general LLM (exam favorites):
+
+| Method              | What changes                         | When to use                          |
+| ------------------- | ------------------------------------ | ------------------------------------ |
+| Prompting           | Input only                           | Fastest; light customization         |
+| RAG / grounding     | Retrieve your docs into context      | Enterprise knowledge, reduce hallucination |
+| Fine-tuning         | Update model weights on your data    | Style/format/domain behavior         |
+| Instruction tuning  | Train to follow instructions better  | Align to task formats                |
+
+OCI angle later modules:
+  - OCI Generative AI service hosts / serves models
+  - Vector DB / Oracle AI Vector Search for RAG
+  - Select AI / Agents for enterprise workflows
+
+
+────────────────────────────────────────
+🔹 Hallucination & mitigation (exam + interview)
+
+Problem: model invents facts.
+Mitigations:
+  - RAG (retrieve then answer)
+  - Cite sources / require “I don’t know”
+  - Tool calling (query DB / API for truth)
+  - Guardrails + human review for high-risk outputs
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+Generative AI creates new content; LLMs are large Transformer models that
+predict tokens. Prompt engineering steers behavior without retraining.
+To use private data safely, prefer RAG / tools; fine-tune when you need
+deeper style or domain adaptation.
+
+
+────────────────────────────────────────
+Quick skill-check traps
+
+1) GenAI ≠ only chatbots (also images, code, speech, etc.).
+2) Bigger prompt ≠ always better; clarity beats length.
+3) Fine-tuning is not the first step for “answer from my PDFs” → RAG first.
+4) Attention is the Transformer key idea (not convolution).

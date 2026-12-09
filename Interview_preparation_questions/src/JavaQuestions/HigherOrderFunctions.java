@@ -11,14 +11,18 @@ public class HigherOrderFunctions {
 //
 //    Returns a function as a result.
 //
-//    This is common in functional programming, and Java supports it starting from Java 8, using lambda expressions and the java.util.function package.
+//    This is common in functional programming, and Java supports it starting from Java 8,
+//    using lambda expressions and the java.util.function package (Function, Predicate, Consumer, Supplier...).
+//    Everyday examples: Stream map(), filter(), forEach().
 
 
+    // HOF that RETURNS a function
     public static Function<Integer, Integer> multiplier(int factor) {
         return n -> n * factor;
     }
 
 
+    // HOF that TAKES a function as an argument
     public static void applyFunction(int x, Function<Integer, Integer> func) {
         System.out.println(func.apply(x));
     }
@@ -58,8 +62,8 @@ public class HigherOrderFunctions {
         };
 
         Sarkar sarkar = new Sarkar();
-        sarkar.testing(d);// here we pass the implementation of the function
-        sarkar.testing(d2);// here we pass the implementation of the function
+        sarkar.testing(d);  // pass behavior (function) as an argument
+        sarkar.testing(d2); // pass behavior (function) as an argument
 
 
     }
@@ -79,12 +83,14 @@ public class HigherOrderFunctions {
 class Sarkar{
 //    Java, especially starting with Java 8, introduced functional programming features such as lambda expressions, method references, and functional interfaces
 //    that make it possible to write higher-order functions.
-    public void testing(Danceable danceable) { // here we pass function as an argument that return function as a result  // Higher-order function
+    // HOF: takes a function/behavior as an argument (does NOT return a function — returns void)
+    public void testing(Danceable danceable) {
         danceable.dance();
     }
 
 }
-@FunctionalInterface  // interface that has only one abstract  method we can use this methods implementation by lambda
+// Functional interface = exactly one abstract method (default/static methods allowed). Enables lambdas.
+@FunctionalInterface
 interface Danceable{
      void dance();// Single abstract method
 }

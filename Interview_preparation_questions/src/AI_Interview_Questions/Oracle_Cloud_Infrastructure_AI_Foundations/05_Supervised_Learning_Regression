@@ -1,0 +1,97 @@
+Q: What is Supervised Learning — Regression?
+
+One line:
+Regression predicts a continuous numeric value from input features using labeled examples.
+
+────────────────────────────────────────
+🔹 Where regression fits
+
+Supervised Learning
+  ├── Classification → categories (spam/not spam)
+  └── Regression     → numbers (price, temperature)
+
+Needs labeled data: each row has features X and target y (number).
+
+
+────────────────────────────────────────
+🔹 Examples
+
+- House price prediction
+- Salary estimation
+- Demand / sales forecasting
+- Temperature prediction
+- Time-to-resolve a support ticket
+
+
+────────────────────────────────────────
+🔹 Linear Regression (starter model)
+
+Idea:
+  Fit a straight-line relationship (for one feature):
+
+  y ≈ w*x + b
+
+  Multi-feature:
+  y ≈ w1*x1 + w2*x2 + ... + b
+
+Model learns weights (w) and bias (b) to minimize prediction error.
+
+
+────────────────────────────────────────
+🔹 How training works (intuition)
+
+1. Start with random/simple weights
+2. Predict ŷ for training rows
+3. Measure error vs true y
+4. Adjust weights to reduce error
+5. Repeat until good enough
+
+Common loss for regression:
+  Mean Squared Error (MSE) = average of (y - ŷ)^2
+
+
+────────────────────────────────────────
+🔹 Evaluation metrics (regression)
+
+| Metric | Meaning                                      | Notes                    |
+| ------ | -------------------------------------------- | ------------------------ |
+| MAE    | Mean Absolute Error                          | Easy to interpret        |
+| MSE    | Mean Squared Error                           | Penalizes large errors more |
+| RMSE   | Root Mean Squared Error                      | Same units as target     |
+| R²     | How much variance model explains             | 1 = perfect fit          |
+
+Interview tip:
+  Lower MAE/MSE/RMSE is better.
+  Higher R² is better (but check overfitting).
+
+
+────────────────────────────────────────
+🔹 Tiny example
+
+Features: square_feet
+Target: price
+
+sqft=1000 → price=200k
+sqft=1500 → price=300k
+sqft=2000 → price=400k
+
+Model learns roughly: price increases with size.
+New home 1800 sqft → predict around 360k.
+
+
+────────────────────────────────────────
+🔹 Important assumptions / pitfalls
+
+- Target should be numeric continuous
+- Outliers can distort MSE-based models
+- Features may need scaling for some algorithms
+- Non-linear relationships may need better models (trees, polynomials, neural nets)
+- Always evaluate on unseen test data
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Regression is supervised learning for continuous targets like price or demand.
+We train on labeled numeric examples, often starting with linear regression, and
+evaluate with MAE/MSE/RMSE/R². The goal is accurate numeric prediction on new data.”

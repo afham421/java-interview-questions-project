@@ -1,0 +1,89 @@
+English Quick Notes (revision)
+
+How this file works:
+  Tell me a topic → I add a short “when to use” note + simple examples.
+
+
+────────────────────────────────────────
+And so forth vs So far
+
+And so forth = and similar things / etc.
+
+Examples:
+  - Java, Spring Boot, Hibernate, Kafka, and so forth.
+  - We discussed APIs, databases, security, and so forth.
+
+So far = until now.
+
+Examples:
+  - So far, everything is working fine.
+  - I have finished three modules so far.
+
+
+────────────────────────────────────────
+Can vs Could
+
+Can = ability / permission / possibility (present / general)
+
+Examples:
+  - I can write SQL queries.
+  - Can I join the call?
+  - It can fail if the DB is down.
+
+Could = past ability / polite request / softer possibility
+
+Examples:
+  - I could solve that bug yesterday.
+  - Could you review my PR?
+  - That could be a caching issue.
+
+
+────────────────────────────────────────
+Will vs Would
+
+Will = future / promise / decision now
+
+Examples:
+  - I will deploy after testing.
+  - I will send the logs.
+
+Would = polite / hypothetical / past of will
+
+Examples:
+  - I would prefer Kafka for this use case.
+  - If I had more time, I would refactor it.
+  - He said he would join later.
+
+
+────────────────────────────────────────
+Should
+
+Should = advice / recommendation / expectation
+
+Examples:
+  - You should take a backup before migration.
+  - The service should be up by now.
+  - We should encrypt backups.
+
+
+────────────────────────────────────────
+Do / Does / Did
+
+Do / Does = present simple questions & negatives
+  (do = I/you/we/they, does = he/she/it)
+
+Examples:
+  - Do you use Spring Boot?
+  - Does this API support pagination?
+  - I do not store passwords in plain text.
+
+Did = past simple questions & negatives (all subjects)
+
+Examples:
+  - Did the job fail last night?
+  - I did not get the alert.
+  - Did you restore from backup?
+
+
+────────────────────────────────────────
+(Add next topics below)

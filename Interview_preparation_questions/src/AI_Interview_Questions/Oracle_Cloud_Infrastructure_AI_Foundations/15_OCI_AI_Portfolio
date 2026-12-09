@@ -1,0 +1,130 @@
+OCI AI Portfolio (OCI AI Foundations — Module 7)
+
+Skill Check: OCI AI Portfolio (pass ≥ 80%)
+
+Big picture: Oracle’s AI stack has layers —
+Infrastructure → Data/ML platform → Prebuilt AI Services → Generative AI / Agents.
+
+────────────────────────────────────────
+🔹 AI Services Overview (prebuilt APIs)
+
+Ready-to-use AI for common tasks — little/no ML training by you:
+
+| Service                    | What it does (high level)              |
+| -------------------------- | -------------------------------------- |
+| OCI Language               | NLP: sentiment, entities, key phrases, translation-related capabilities, etc. |
+| OCI Speech                 | Speech-to-text / speech capabilities   |
+| OCI Vision                 | Image/video analysis, classify, detect |
+| OCI Document Understanding | Extract text/structure/fields from docs|
+
+Exam trap you already saw:
+  “Translator” is NOT a separate OCI AI service name — use Language (and related features).
+
+
+────────────────────────────────────────
+🔹 ML Services Overview
+
+Build / train / manage your own models:
+
+Key pieces (Data Science focused):
+  - Notebook sessions (Jupyter-style exploration)
+  - Conda environments (package/runtime management)
+  - Jobs — define & run repeatable ML tasks on managed infra
+  - Model Catalog — store / version trained models
+  - Model Deployments — serve catalogued models as HTTP endpoints on managed infra
+
+Interview pair (skill-check favorites):
+  - Repeatable training/batch tasks → Jobs
+  - HTTP endpoint serving → Model Deployments
+
+
+────────────────────────────────────────
+🔹 AI Infrastructure
+
+Compute + storage + networking that make training/inference possible:
+  - CPU/GPU shapes
+  - High-performance storage/network
+  - Scaling for large training jobs
+  - Secure tenancy isolation on OCI
+
+
+────────────────────────────────────────
+🔹 GPUs and Superclusters in OCI
+
+GPUs:
+  Accelerate matrix-heavy DL training and inference.
+
+OCI Superclusters:
+  Large-scale GPU clusters with high-bandwidth / low-latency networking
+  for big AI/HPC workloads.
+
+Advantage (exam answer):
+  Deliver exceptional performance and scalability for complex AI tasks.
+  (Not for “cheap simple TTS” or “social media integration.”)
+
+
+────────────────────────────────────────
+🔹 Responsible AI (portfolio module)
+
+Apply AI ethically and safely in OCI solutions:
+  - Privacy & security of data
+  - Fairness / bias awareness
+  - Transparency & explainability where required
+  - Human oversight for high-impact decisions
+  - Content safety / guardrails for GenAI
+
+Interview line:
+  “Responsible AI is not a separate product only — it’s principles + controls
+   you design into OCI AI solutions.”
+
+
+────────────────────────────────────────
+🔹 Demo: Data Science (what to remember)
+
+Typical demo path:
+  1) Create notebook / environment
+  2) Explore data, train a model
+  3) Save to Model Catalog
+  4) Optionally deploy endpoint / run Jobs for automation
+
+Maps theory → OCI practice.
+
+
+────────────────────────────────────────
+🔹 Portfolio mental map
+
+```text
+                    ┌─────────────────────┐
+                    │  Generative AI /    │
+                    │  Agents / RAG       │
+                    └─────────┬───────────┘
+                              │
+         ┌────────────────────┼────────────────────┐
+         │                    │                    │
+   AI Services          ML Services         Data / Vector
+   (Language,           (Data Science       (DB, Object
+    Vision, Speech,      Jobs, Catalog,      Storage, AI
+    Doc Understanding)   Deployments)        Vector Search)
+         │                    │                    │
+         └────────────────────┼────────────────────┘
+                              │
+                    OCI AI Infrastructure
+                    (GPUs, Superclusters, networking)
+```
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+OCI AI Portfolio spans prebuilt AI Services, ML Services (Data Science Jobs /
+Catalog / Deployments), Generative AI & agents, and GPU/Supercluster
+infrastructure — all under Responsible AI and IAM security.
+
+
+────────────────────────────────────────
+Quick skill-check traps
+
+1) Jobs ≠ Deployments (batch/repeatable tasks vs HTTP serving).
+2) Superclusters = performance/scale for complex AI — not “simple cheap tasks.”
+3) AI Services are pretrained APIs; Data Science is for custom ML lifecycle.
+4) Responsible AI applies across the portfolio, not only chatbots.

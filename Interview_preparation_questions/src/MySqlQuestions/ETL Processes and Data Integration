@@ -1,0 +1,128 @@
+ETL Processes and Data Integration
+
+What is ETL?
+
+ETL = Extract → Transform → Load
+A process to move data from source systems into a target
+(warehouse, another DB, reporting store) in a controlled way.
+
+E — Extract: pull data from sources (MySQL, Oracle, files, APIs, ERP)
+T — Transform: clean, validate, convert types, map codes, join/enrich, aggregate
+L — Load: write into target tables (full load or incremental)
+
+
+────────────────────────────────────────
+ETL vs ELT
+
+|          | ETL                                      | ELT                                         |
+| -------- | ---------------------------------------- | ------------------------------------------- |
+| Order    | Transform then load                      | Load raw first, transform in target         |
+| Where T  | ETL engine / middle tier                 | Inside warehouse / lakehouse engine         |
+| Typical  | Traditional DW, mixed sources            | Cloud warehouses (BigQuery, Snowflake, etc.)|
+| Pros     | Clean data before landing                | Scale transforms with warehouse compute     |
+
+Interview tip: know both names; explain which fits your environment.
+
+
+────────────────────────────────────────
+Data integration techniques
+
+1) Batch ETL
+   Nightly/hourly jobs move large volumes.
+
+2) Incremental / CDC (Change Data Capture)
+   Only new/changed rows (timestamps, log-based CDC, triggers).
+
+3) Real-time / near real-time
+   Streaming (Kafka) or frequent micro-batches.
+
+4) API-based integration
+   Pull/push via REST services when DB-to-DB is not available.
+
+5) File-based
+   CSV/JSON/Parquet drops to staging then load.
+
+6) Database links / replication
+   Sync between platforms (with care for latency & consistency).
+
+
+────────────────────────────────────────
+Typical ETL pipeline stages
+
+1. Extract to staging (raw or lightly typed)
+2. Data quality checks (nulls, duplicates, referential checks)
+3. Transform / conform (common keys, SCD handling, lookups)
+4. Load facts & dimensions (ordered: dims first, then facts)
+5. Post-load validation + logging + alerting
+6. Archive / purge staging as policy requires
+
+
+────────────────────────────────────────
+Cross-platform migration (JD favourite)
+
+“Developing ETL processes to migrate data between different database platforms”
+Example: Oracle → MySQL, SQL Server → MySQL, MySQL → warehouse.
+
+Checklist:
+  - Map data types (NUMBER → DECIMAL, VARCHAR2 → VARCHAR, DATE/TIMESTAMP differences)
+  - Convert identity/sequence strategies
+  - Preserve PKs/FKs or rebuild after load
+  - Character set / collation (UTF-8 issues)
+  - Nullability and default differences
+  - Validate row counts + checksums / sample compares
+  - Cutover plan: freeze writes, final delta load, switch apps
+
+
+────────────────────────────────────────
+Tools you can mention (any familiarity helps)
+
+- Informal / SQL-based: stored procedures + cron / schedulers
+- Talend, Informatica, SSIS (SQL Server), Oracle Data Integrator
+- Apache NiFi, Airflow (orchestration), Kafka Connect
+- Cloud: AWS Glue, Azure Data Factory, Google Dataflow
+- Lightweight: Python scripts + JDBC, mysqldump / import utilities
+
+Interview tip: emphasize process quality (idempotency, logging, retries)
+more than brand-name tool memorization.
+
+
+────────────────────────────────────────
+Good ETL practices
+
+- Idempotent loads (safe to re-run)
+- Checkpoint / watermark for incremental loads
+- Clear error handling and reject/quarantine tables
+- Audit columns (load_id, loaded_at, source_system)
+- Monitor duration, row counts, failure rates
+- Separate extract credentials with least privilege
+- Never silently drop bad rows without logging
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: What is ETL?
+A: Process to extract data from sources, transform/clean it, and load into a target
+   system such as a data warehouse or another database.
+
+Q: Full load vs incremental?
+A: Full = reload all data (simpler, heavier). Incremental = only changes since last
+   successful run (faster, needs reliable change tracking).
+
+Q: How do you ensure data quality in ETL?
+A: Validations (null/unique/range/FK), reject logging, reconciliations
+   (source count vs target count), and alerts on anomalies.
+
+Q: ETL for DBA role?
+A: Design/maintain migration & sync jobs, monitor performance, optimize load SQL,
+   protect source/target availability during loads, and verify backups before big migrations.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+ETL moves and prepares data: extract from sources, transform for quality and
+business rules, then load into the target. For platform migration we map types,
+keys, and constraints carefully and verify with counts/checksums. Incremental/
+CDC loads reduce overnight windows. Strong ETL means logging, retries,
+idempotency, and monitoring — not just “copy tables.”

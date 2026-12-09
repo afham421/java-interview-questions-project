@@ -1,0 +1,143 @@
+Data Quality, Integrity, Governance & Metadata
+
+JD focus: data quality, integrity, normalization, inconsistencies,
+governance principles, metadata management, data standards.
+
+
+────────────────────────────────────────
+1) Data Integrity
+
+Integrity = data is accurate, consistent, and follows defined rules.
+
+Types:
+  - Entity integrity: primary key unique + not null
+  - Referential integrity: FK values exist in parent (or valid null)
+  - Domain integrity: type/range/check constraints (age >= 0)
+  - User-defined / business integrity: app + DB rules (status transitions)
+
+Enforced by:
+  PK, FK, UNIQUE, NOT NULL, CHECK, triggers (sparingly), transactions (ACID)
+
+Related: see → ACID in Databases, Keys in SQL, Normalization_Denormalization
+
+
+────────────────────────────────────────
+2) Data Quality
+
+Quality dimensions interviewers expect:
+
+| Dimension     | Meaning                                      |
+| ------------- | -------------------------------------------- |
+| Accuracy      | Correct vs real world                        |
+| Completeness  | Required fields present                      |
+| Consistency   | Same meaning across systems                  |
+| Timeliness    | Fresh enough for use case                    |
+| Uniqueness    | No unwanted duplicates                       |
+| Validity      | Conforms to format/domain rules              |
+
+How DBAs/modellers help:
+  - Constraints at source of truth
+  - ETL validation + reject/quarantine tables
+  - Dedup jobs / matching rules
+  - Profiling (null %, distinct counts, outliers)
+  - Clear ownership of each critical dataset
+
+
+────────────────────────────────────────
+3) Finding inconsistencies & recommending improvements
+
+Typical checks:
+  - Orphan FK children (missing parents)
+  - Duplicate natural keys (emails, national IDs)
+  - Conflicting codes (status 'A' vs 'Active' across systems)
+  - Impossible values (negative quantity)
+  - Stale reference data
+
+Improvement recommendations:
+  - Add missing constraints/indexes
+  - Normalize repeating groups
+  - Introduce surrogate keys + mapping tables
+  - Standardize code lists / reference tables
+  - Fix ETL transforms; add monitoring alerts
+  - Archive obsolete columns; document definitions
+
+
+────────────────────────────────────────
+4) Data Governance
+
+Governance = people + process + standards that decide how data is owned,
+named, secured, and used across the organization.
+
+Includes:
+  - Data ownership / stewardship (who is accountable)
+  - Data standards (naming, types, allowed values)
+  - Access policies (who can read/write PII)
+  - Retention & classification
+  - Change control for schemas and critical definitions
+  - Compliance (audit trails, privacy rules)
+
+Interview one-liner:
+  Governance makes data trustworthy and usable enterprise-wide — not just “a table exists.”
+
+
+────────────────────────────────────────
+5) Metadata Management
+
+Metadata = data about data.
+
+Examples:
+  - Technical: table/column names, types, indexes, lineage
+  - Business: definition of “active customer”, KPI formulas
+  - Operational: last load time, job owner, SLA
+
+Why it matters:
+  - People understand what columns mean
+  - Impact analysis before schema changes
+  - Lineage for ETL troubleshooting
+  - Consistent reporting metrics
+
+Practices:
+  - Data dictionary / catalog
+  - Document models (conceptual/logical/physical)
+  - Keep comments on tables/columns where supported
+  - Version schema changes (Flyway/Liquibase + reviews)
+
+
+────────────────────────────────────────
+6) Data standards (practical)
+
+- Consistent naming: customer_id not CustID / cust_id mixed randomly
+- Shared reference codes across systems
+- UTC timestamps + documented time zones
+- Clear null meaning (unknown vs not applicable)
+- Document units (amount in PKR, weight in kg)
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Integrity vs quality?
+A: Integrity is rule enforcement (constraints/ACID). Quality is fitness for use
+   across accuracy, completeness, consistency, etc. Integrity supports quality.
+
+Q: How do you fix inconsistent data between two systems?
+A: Identify source of truth, profile differences, define mapping/standards,
+   reconcile with controlled ETL, then enforce constraints and monitoring.
+
+Q: What is metadata?
+A: Descriptive information about datasets (structure, meaning, lineage, ownership)
+   that helps people trust and use data correctly.
+
+Q: Why governance for a DBA?
+A: DBAs implement controls (security, backups, standards, change management)
+   that governance policies require.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Integrity keeps data rule-correct via keys, constraints, and transactions.
+Quality measures whether data is fit for business use. Governance defines
+ownership, standards, and access; metadata documents meaning and lineage.
+DBAs spot inconsistencies, tighten models/constraints, improve ETL checks,
+and recommend structural fixes for reliable storage and retrieval.

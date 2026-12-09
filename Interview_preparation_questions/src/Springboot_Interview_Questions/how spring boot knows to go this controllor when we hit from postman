@@ -1,0 +1,179 @@
+How does Spring Boot know which controller to call when we hit from Postman?
+
+Related: `DispatcherServlet in Spring`
+
+Short answer:
+Postman sends an HTTP request (URL + method). Spring Boot’s embedded Tomcat receives it →
+**DispatcherServlet** (front controller) uses **HandlerMapping** to match
+`HTTP method + path` to a `@RestController` / `@Controller` method mapped with
+`@GetMapping` / `@PostMapping` / `@RequestMapping`.
+
+────────────────────────────────────────
+🔹 End-to-end flow (Postman → Controller)
+
+1) You call from Postman
+   e.g. GET http://localhost:8080/api/users/5
+
+2) Embedded Tomcat (or other server) receives the HTTP request
+   Spring Boot starter-web starts Tomcat and registers DispatcherServlet on `/`
+
+3) Request goes to DispatcherServlet
+   Front controller for almost all web requests
+
+4) HandlerMapping looks up the handler
+   Matches:
+     - path: `/api/users/5`
+     - HTTP method: GET
+   Against mappings collected at startup from controller annotations
+
+5) HandlerAdapter invokes your controller method
+   e.g. UserController.getUser(5)
+
+6) Return value written to response
+   @RestController → JSON (HttpMessageConverter, usually Jackson)
+   → Postman shows the body
+
+
+────────────────────────────────────────
+🔹 How mappings are registered (startup)
+
+On app start, component scan finds:
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    @GetMapping("/{id}")
+    public User getUser(@PathVariable Long id) { ... }
+
+    @PostMapping
+    public User create(@RequestBody User user) { ... }
+}
+
+Spring reads annotations and builds a mapping table, roughly:
+
+| HTTP   | Path              | Handler                         |
+| ------ | ----------------- | ------------------------------- |
+| GET    | /api/users/{id}   | UserController.getUser(...)     |
+| POST   | /api/users        | UserController.create(...)      |
+
+At request time → lookup in this table (via RequestMappingHandlerMapping).
+
+
+────────────────────────────────────────
+🔹 Does Spring check controllers one by one?
+
+No — not like “open Controller A, then B, then C” on every Postman hit.
+
+What actually happens:
+1) At STARTUP: scan all `@Controller` / `@RestController` methods → build a mapping registry (map)
+2) At REQUEST time: look up matching mapping in that registry (fast match by path + method + conditions)
+
+So it is a registry lookup, not a linear “try each controller class” search for every request.
+(Internally Spring may evaluate matching patterns / specificity when several patterns could fit,
+ e.g. `/users/{id}` vs `/users/me` — more specific wins.)
+
+
+────────────────────────────────────────
+🔹 If 2 controllers have the same mapping?
+
+Same path + same HTTP method (+ same consumes/produces/params conditions) = DUPLICATE.
+
+Example (BAD):
+
+@RestController
+@RequestMapping("/api/users")
+class UserController {
+    @GetMapping("/{id}")
+    public User get1(@PathVariable Long id) { ... }
+}
+
+@RestController
+@RequestMapping("/api/users")
+class UserAdminController {
+    @GetMapping("/{id}")
+    public User get2(@PathVariable Long id) { ... }
+}
+
+Result:
+- App usually FAILS AT STARTUP
+- Error like: IllegalStateException: Ambiguous mapping
+  (cannot uniquely map GET /api/users/{id})
+
+Spring does not pick one at random at runtime.
+
+Allowed (NOT ambiguous):
+| Case                         | OK? | Why                          |
+| ---------------------------- | --- | ---------------------------- |
+| Same path, different method  | Yes | GET vs POST are different    |
+| Same path, different consumes| Yes | e.g. JSON vs XML             |
+| Different paths              | Yes | Different mappings           |
+| Same path+method+conditions  | No  | Ambiguous → startup failure  |
+
+How to fix duplicates:
+- Change one path (`/api/users` vs `/api/admin/users`)
+- Or different HTTP method
+- Or add distinguishing conditions (`params`, `headers`, `consumes`)
+
+
+────────────────────────────────────────
+🔹 What must match for “this” controller?
+
+1) Path — class-level + method-level mapping
+2) HTTP method — GET/POST/PUT/DELETE…
+3) Consumes / produces (optional) — Content-Type / Accept
+4) Params / headers (optional) — extra mapping conditions
+
+If nothing matches → 404
+If path matches but method wrong → 405 Method Not Allowed
+
+
+────────────────────────────────────────
+🔹 Simple diagram
+
+Postman
+  → Tomcat
+    → DispatcherServlet
+      → HandlerMapping (find controller method)
+      → HandlerAdapter (call method)
+      → Controller → Service → DB
+      → JSON response
+  ← Postman
+
+
+────────────────────────────────────────
+🔹 Why @RestController vs @Controller?
+
+@Controller     → typically returns view name (MVC)
+@RestController → @Controller + @ResponseBody → return value = response body (API/JSON)
+
+Postman APIs almost always use @RestController.
+
+
+────────────────────────────────────────
+🔹 Common interview Q&A
+
+Q: Who decides the controller?
+A: DispatcherServlet + HandlerMapping, using @RequestMapping family annotations.
+
+Q: When are mappings known?
+A: At application startup (scan + register), not by “searching files” on each Postman hit.
+
+Q: Can two methods have the same path?
+A: Yes if HTTP methods differ (GET vs POST). Same path + same method → startup conflict / ambiguous mapping.
+
+Q: Does it loop controllers one by one?
+A: No. Mappings are registered at startup; each request is a lookup in that map.
+
+Q: Two controllers, same mapping — what happens?
+A: Startup fails with Ambiguous mapping (IllegalStateException). Fix path/method/conditions.
+
+
+────────────────────────────────────────
+⭐ Interview answer (30 seconds)
+
+“When Postman hits a URL, Tomcat gives the request to DispatcherServlet.
+DispatcherServlet asks HandlerMapping which controller method matches that path and HTTP method.
+Those mappings were registered at startup from @RestController / @GetMapping / @PostMapping — not by checking controllers one-by-one each time.
+If two methods share the same mapping, the app fails at startup with ambiguous mapping.
+The matching method runs and Jackson writes JSON back to Postman.”

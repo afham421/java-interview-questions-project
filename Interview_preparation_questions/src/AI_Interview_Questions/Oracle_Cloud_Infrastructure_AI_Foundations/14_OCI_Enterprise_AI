@@ -1,0 +1,202 @@
+OCI Enterprise AI (OCI AI Foundations — Module 6)
+
+Focus: how enterprises build reliable AI apps on OCI —
+agents, models, RAG, APIs, tools, memory, security, guardrails.
+
+────────────────────────────────────────
+🔹 Enterprise AI Overview
+
+Business needs beyond a demo chatbot:
+  - Ground answers in company data
+  - Call internal tools / APIs / DBs
+  - Control access (who can see what)
+  - Audit, safety, cost, latency
+  - Multi-turn conversations with memory
+
+OCI stack idea:
+  Models + data + retrieval + tools + security + monitoring
+
+
+────────────────────────────────────────
+🔹 Agents Overview
+
+Agent = LLM + goals + tools + (optional) memory / planning that can take actions.
+
+Simple chat model: only text in → text out
+Agent: reason → choose tool → observe result → answer / next step
+
+Typical enterprise agent tasks:
+  - Look up HR policy (RAG)
+  - Query sales DB
+  - Create ticket / send email via API
+  - Multi-step workflows
+
+Interview line:
+  “An agent doesn’t just generate text — it can use tools to act and fetch facts.”
+
+
+────────────────────────────────────────
+🔹 Models
+
+Choose model by:
+  - Task (chat, code, embedding, vision)
+  - Size / cost / latency
+  - Context window
+  - Data residency / compliance on OCI
+
+Types you’ll hear:
+  - Generative / chat LLMs
+  - Embedding models (for vectors)
+  - Specialty models behind AI Services (Language, Vision, …)
+
+
+────────────────────────────────────────
+🔹 Customize LLMs with your data (enterprise view)
+
+Same options as GenAI module, but enterprise constraints matter:
+  - Prompt templates + system instructions
+  - RAG over approved knowledge bases
+  - Fine-tune only when needed (cost, drift, governance)
+  - Never put secrets in prompts carelessly — use vaults / IAM
+
+
+────────────────────────────────────────
+🔹 Embeddings and Vector Stores
+
+Embedding:
+  Text/image → dense VECTOR of numbers capturing meaning.
+
+Similar meanings → vectors close together (cosine / Euclidean distance).
+
+Vector store:
+  DB/index that stores embeddings and supports similarity search
+  (Oracle AI Vector Search, other vector DBs).
+
+Flow:
+  documents → chunk → embed → store vectors (+ metadata)
+  query → embed → nearest neighbors → return chunks
+
+
+────────────────────────────────────────
+🔹 Grounding and RAG
+
+Grounding = tie model answers to real sources (docs, DB rows, APIs).
+
+RAG (Retrieval-Augmented Generation):
+  1) Retrieve relevant chunks via vector/keyword search
+  2) Stuff them into the prompt as context
+  3) Generate answer from that context
+
+Why enterprises love RAG:
+  - Uses private data without always fine-tuning
+  - Reduces hallucination
+  - Easier to update knowledge (re-index docs)
+
+Limits:
+  - Bad chunking / retrieval → bad answers
+  - Still need access control on retrieved content
+
+
+────────────────────────────────────────
+🔹 OCI Responses API
+
+API surface to send prompts / conversation turns and get model responses
+(streaming or full), used by apps/agents instead of raw manual HTTP glue.
+
+What to remember for foundations:
+  - App → OCI GenAI / Responses API → model output
+  - Supports structured enterprise app integration
+  - Pair with auth (IAM / API keys / signing as required)
+
+
+────────────────────────────────────────
+🔹 Tools and Function Calling
+
+Model can request a function call with JSON arguments:
+  get_order_status(order_id=123)
+
+App executes the real function → returns result → model finishes answer.
+
+Examples:
+  - SQL / Select AI style DB ask
+  - Weather / CRM / ticketing APIs
+  - Calculator / search tool
+
+This is how agents become useful beyond chat.
+
+
+────────────────────────────────────────
+🔹 Model Context Protocol (MCP)
+
+MCP = standard way to connect AI apps/agents to external tools & data sources
+with a consistent protocol (vs one-off custom integrations for every system).
+
+Why it matters in OCI/Oracle lessons:
+  - Cleaner tool/data connectivity for agents
+  - Autonomous DB can expose MCP server style access for AI clients
+  - Helps multi-tool enterprise agents stay consistent
+
+
+────────────────────────────────────────
+🔹 Multi-turn Conversations & Memory
+
+Multi-turn:
+  Keep dialogue history so follow-ups work (“What about last quarter?”).
+
+Memory types (conceptual):
+  - Short-term: recent chat turns in context window
+  - Long-term: stored summaries / user prefs / vector memory
+
+Watch-outs:
+  - Context window limits
+  - Don’t store sensitive data without controls
+  - Summarize old turns to save tokens
+
+
+────────────────────────────────────────
+🔹 Security and Access Control
+
+Enterprise must-haves:
+  - OCI IAM policies / least privilege
+  - Private endpoints / network isolation where needed
+  - Encryption in transit & at rest
+  - Data residency
+  - Audit logs for prompts/actions (as designed by the service)
+
+Rule:
+  Retrieval + tools must respect the user’s permissions (no “RAG leaked payroll”).
+
+
+────────────────────────────────────────
+🔹 Guardrails and Responsible AI
+
+Guardrails = filters/policies that block or reshape unsafe/undesired behavior:
+  - Toxic / hateful content
+  - PII leakage
+  - Off-topic / jailbreak attempts
+  - Hallucinated risky advice without grounding
+
+Responsible AI principles (typical OCI framing):
+  - Fairness
+  - Accountability
+  - Transparency
+  - Privacy & security
+  - Robustness / safety
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+OCI Enterprise AI combines hosted models with RAG, tools/function calling,
+memory, IAM security, and guardrails so agents can answer and act on company
+data safely. Embeddings + vector stores power retrieval; MCP/APIs standardize
+how apps connect tools and data.
+
+
+────────────────────────────────────────
+Quick traps
+
+1) RAG ≠ fine-tuning (retrieve context vs change weights).
+2) Agent without tools is just a chatbot with a fancy name.
+3) Vector similarity ≠ SQL equality — it’s semantic closeness.
+4) Security applies to retrieved chunks and tool outputs too.

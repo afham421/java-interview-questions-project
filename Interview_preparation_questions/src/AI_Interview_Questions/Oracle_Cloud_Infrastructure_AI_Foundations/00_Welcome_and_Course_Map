@@ -1,0 +1,119 @@
+Oracle Cloud Infrastructure (OCI) AI Foundations
+Exam path: OCI AI Foundations Associate (e.g. 1Z0-1122-25)
+
+Goal of this track:
+  Learn AI → ML → DL → GenAI/LLM basics, then map them to Oracle’s OCI AI portfolio
+  (AI Services, ML Services, Generative AI, Vector Search, Agents, Responsible AI).
+
+Pass skill checks at ≥ 80%.
+
+────────────────────────────────────────
+Full course outline (9 modules)
+
+1) Welcome to AI Foundations
+2) AI Foundations
+   - Introduction to AI
+   - AI - Tasks and Data
+   - Demo: AI
+   - AI vs ML vs DL
+   - Skill Check: AI Basics ✅ (your score: 80%)
+3) Machine Learning Foundations
+   - Introduction to Machine Learning
+   - Supervised Learning - Regression / Classification
+   - Demo: Jupyter + Basic ML Part 1 & 2
+   - Unsupervised Learning
+   - Reinforcement Learning
+   - Skill Check: ML Basics ✅ (100%)
+4) Deep Learning Foundations
+   - Introduction to Deep Learning
+   - Sequence Models (RNN / LSTM)
+   - CNN
+   - Demo: Classification with MLP
+   - Skill Check: DL Basics ✅ (100%)
+5) Generative AI and LLM Foundations
+   - Generative AI, LLMs, Transformers (Part 1 & 2)
+   - Prompt Engineering
+   - Customize LLMs with your data
+   - Skill Check: Gen AI Basics ✅ (100%)
+6) OCI Enterprise AI
+   - Agents Overview, Enterprise AI Overview, Models
+   - Customize LLMs, Embeddings & Vector Stores
+   - Grounding and RAG
+   - OCI Responses API, Tools & Function Calling
+   - Model Context Protocol (MCP)
+   - Multi-turn Conversations & Memory
+   - Security / Access Control, Guardrails & Responsible AI
+7) OCI AI Portfolio
+   - AI Services, ML Services, AI Infrastructure
+   - GPUs and Superclusters in OCI
+   - Responsible AI
+   - Demo: Data Science
+   - Skill Check: OCI AI Portfolio ✅ (100%)
+8) OCI AI Services  ← next focus if not attempted
+   - OCI Language, Speech, Vision, Document Understanding (+ demos)
+   - Skill Check: OCI AI Services (Not Attempted)
+9) Agentic AI for Database
+   - Oracle AI Vector Search (+ workflow)
+   - Private Agent Factory
+   - Select AI Agent Framework
+   - Autonomous AI Database MCP Server
+
+────────────────────────────────────────
+Exam topic weight (approx.)
+
+| Area                              | ~%   |
+| --------------------------------- | ---- |
+| Intro to AI Foundations           | 10%  |
+| ML Foundations                    | 15%  |
+| DL Foundations                    | 15%  |
+| Generative AI & LLMs              | 15%  |
+| OCI AI Portfolio                  | 15%  |
+| OCI Generative AI / Oracle AI DB  | 10%  |
+| OCI AI Services                   | 20%  |
+
+────────────────────────────────────────
+Hierarchy to memorize first
+
+  Artificial Intelligence (AI)
+        └── Machine Learning (ML)
+              └── Deep Learning (DL)
+                    └── LLMs / Generative AI
+                          ├── Prompting / Fine-tuning
+                          ├── RAG (embeddings + vector search)
+                          └── Agents (tools, memory, guardrails)
+
+One-line:
+  AI = umbrella → ML learns from data → DL = neural nets →
+  GenAI/LLMs create content → OCI hosts services + infra to run them safely.
+
+────────────────────────────────────────
+Files in this folder
+
+| File                                      | Topic                              |
+| ----------------------------------------- | ---------------------------------- |
+| 00_Welcome_and_Course_Map                 | This overview                      |
+| 01_Introduction_to_AI                     | What AI is                         |
+| 02_AI_Tasks_and_Data                      | Tasks + data types                 |
+| 03_AI_vs_ML_vs_DL                         | Core comparison                    |
+| 04_Introduction_to_Machine_Learning       | ML basics + types                  |
+| 05_Supervised_Learning_Regression         | Predict numbers                    |
+| 06_Supervised_Learning_Classification     | Predict categories                 |
+| 07_Jupyter_Notebooks_Basics               | Demo environment                   |
+| 08_Basic_ML_Demo_Notes                    | End-to-end ML flow                 |
+| 09_Unsupervised_Learning                  | Clustering / no labels             |
+| 10_Reinforcement_Learning                 | Rewards / agent learning           |
+| 11_Skill_Check_AI_Basics                  | Practice Q&A                        |
+| 12_Deep_Learning_Foundations              | CNN, RNN/LSTM, MLP                 |
+| 13_Generative_AI_and_LLM_Foundations      | Transformers, prompts, customize   |
+| 14_OCI_Enterprise_AI                      | Agents, RAG, MCP, tools, security  |
+| 15_OCI_AI_Portfolio                       | AI/ML services, GPUs, Responsible AI |
+| 16_OCI_AI_Services                        | Language, Speech, Vision, Doc Und. |
+| 17_Agentic_AI_for_Database                | Vector Search, Select AI, Agents   |
+| 18_Skill_Check_OCI_AI_Services_Practice   | Practice Qs for Module 8           |
+
+────────────────────────────────────────
+Related deeper notes
+
+Also see:
+  ../AI ML DL LLM GenAI RAG Agents
+  ../Agentic_AI_Foundation/

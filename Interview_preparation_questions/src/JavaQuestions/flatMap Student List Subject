@@ -1,0 +1,38 @@
+flatMap example: get all Subjects from List<Student>
+
+class Student {
+    int id;
+    String name;
+    List<Subject> subjects;
+
+    public List<Subject> getSubjects() {
+        return subjects;
+    }
+}
+
+class Subject {
+    int id;
+    String name;
+}
+
+List<Student> students;
+
+// Flatten: each student has many subjects → one List<Subject>
+List<Subject> subjects = students.stream()
+        .flatMap(student -> student.getSubjects().stream())
+        .toList();
+
+---
+
+Why flatMap (not map)?
+
+students.stream()
+        .map(student -> student.getSubjects())
+// → Stream<List<Subject>>   ❌ nested lists
+
+students.stream()
+        .flatMap(student -> student.getSubjects().stream())
+// → Stream<Subject>         ✅ one flat stream of subjects
+
+Interview line:
+map keeps nesting (Stream of List). flatMap flattens each student's subjects into one Stream<Subject>.

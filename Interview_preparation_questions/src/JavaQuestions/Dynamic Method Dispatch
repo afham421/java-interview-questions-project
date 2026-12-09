@@ -1,14 +1,14 @@
 🔹 Dynamic Method Dispatch (Java)
+Mechanism where a call to an overridden method is resolved at runtime (not compile time).
+Core idea behind Runtime Polymorphism (late binding).
 
-Dynamic Method Dispatch is a mechanism by which a call to an overridden method is resolved at runtime, not at compile time.
+✅ Interview definition:
+Method call is resolved at runtime based on the actual object type, not the reference type.
 
-It is one of the core concepts behind Runtime Polymorphism in Java.
+---
 
-✅ Simple Definition (Interview Style)
+🔹 Example
 
-Dynamic Method Dispatch is the process where a method call is resolved at runtime based on the object being referred to, not the reference type.
-
-🔹 Example in Java
 class Animal {
     void sound() {
         System.out.println("Animal makes sound");
@@ -16,6 +16,7 @@ class Animal {
 }
 
 class Dog extends Animal {
+    @Override
     void sound() {
         System.out.println("Dog barks");
     }
@@ -23,59 +24,64 @@ class Dog extends Animal {
 
 public class Test {
     public static void main(String[] args) {
-        Animal obj = new Dog();   // Upcasting
-        obj.sound();              // Dynamic Method Dispatch
+        Animal obj = new Dog(); // upcasting
+        obj.sound();            // Dynamic Method Dispatch → Dog.sound()
     }
 }
+
 🔹 Output:
 Dog barks
-🔎 Why?
 
-Reference type → Animal
+Why?
+- Reference type → Animal
+- Object type → Dog
+- Method executed → Dog’s sound()
 
-Object type → Dog
-
-Method executed → Dog’s sound() method
-
-👉 Because Java decides at runtime which overridden method to call.
+---
 
 🔹 Important Points
+- Works with method overriding only
+- Only instance (non-static) methods
+- Decision at runtime (JVM / vtable)
+- Based on object type, not reference type
+- Needs inheritance + override (same signature)
 
-Only works with method overriding
-
-Only applies to non-static methods
-
-Decision happens at runtime
-
-Based on object type, not reference type
+---
 
 🔹 When It Does NOT Work
-❌ Static methods
 
-Static methods are resolved at compile time (Method Hiding).
+❌ Static methods → compile-time (method hiding)
+❌ private methods → not overridden (not visible)
+❌ final methods → cannot be overridden
+❌ Fields / variables → resolved by reference type (not object type)
 
-❌ Variables
+Example (field vs method):
+class Parent {
+    String type = "Parent";
+    void show() { System.out.println("Parent show"); }
+}
+class Child extends Parent {
+    String type = "Child";
+    @Override
+    void show() { System.out.println("Child show"); }
+}
 
-Instance variables are resolved based on reference type.
+Parent p = new Child();
+p.show();                   // Child show  ← dynamic dispatch
+System.out.println(p.type); // Parent      ← field uses reference type
 
-🔹 Real-Life Example (Interview Explanation)
+---
 
-Think of:
+🔹 Compile-Time vs Runtime Polymorphism
 
-Animal a = new Dog();
+| Feature            | Compile Time (Overloading) | Runtime (Overriding / DMD) |
+| ------------------ | -------------------------- | -------------------------- |
+| Decision time      | Compile time               | Runtime                    |
+| Based on           | Reference + args           | Actual object type         |
+| Method overloading | Yes                        | No                         |
+| Method overriding  | No                         | Yes                        |
 
-You are saying:
+---
 
-"I know it's an Animal reference, but at runtime I will decide which real animal it is."
-
-🔹 Difference from Compile-Time Polymorphism
-| Feature            | Compile Time   | Runtime     |
-| ------------------ | -------------- | ----------- |
-| Method Overloading | ✅ Yes          | ❌ No        |
-| Method Overriding  | ❌ No           | ✅ Yes       |
-| Decision Time      | Compile time   | Runtime     |
-| Based On           | Reference type | Object type |
-
-🎯 Interview One-Liner
-
-Dynamic Method Dispatch allows Java to support runtime polymorphism by resolving overridden methods at runtime using the object’s actual type.
+🎯 Interview one-liner
+Dynamic Method Dispatch lets Java support runtime polymorphism by choosing the overridden method from the actual object type at runtime.

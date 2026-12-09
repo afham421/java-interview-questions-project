@@ -1,0 +1,80 @@
+Skill Check Practice — OCI AI Services (+ portfolio/genAI traps)
+
+Use before attempting Module 8 skill check (need ≥ 80%).
+
+────────────────────────────────────────
+Q1. Which is NOT an Oracle Cloud Infrastructure AI service?
+A. Translator
+B. Language
+C. Vision
+D. Speech
+
+Answer: A — Translator is not a separate OCI AI service; translation-related
+features are under Language.
+
+────────────────────────────────────────
+Q2. Which OCI Data Science feature lets you use catalogued models as HTTP
+endpoints on fully managed infrastructure?
+A. Jobs
+B. Conda Environments
+C. Model Catalog
+D. Model Deployments
+
+Answer: D — Model Deployments serve models as HTTP endpoints.
+(Model Catalog stores/versions; Jobs run repeatable tasks.)
+
+────────────────────────────────────────
+Q3. Which OCI Data Science feature enables defining and running repeatable
+machine learning tasks on fully managed infrastructure?
+A. Jobs
+B. Conda Environments
+C. Model Catalog
+D. Model Detection
+
+Answer: A — Jobs.
+
+────────────────────────────────────────
+Q4. Advantage of OCI Superclusters for AI workloads?
+A. Seamless social media integration
+B. Exceptional performance and scalability for complex AI tasks
+C. Cheapest option for simple AI tasks
+D. Ideal mainly for text-to-speech only
+
+Answer: B.
+
+────────────────────────────────────────
+Q5. Which data type is used in Oracle Database 23ai to compare documents?
+A. String
+B. Vector
+C. Array
+D. Boolean
+
+Answer: B — VECTOR (embeddings + similarity search).
+
+────────────────────────────────────────
+Q6. Which service would you use to get sentiment from customer review text?
+Answer: OCI Language
+
+Q7. Audio call → transcript?
+Answer: OCI Speech
+
+Q8. Detect products in a shelf image?
+Answer: OCI Vision
+
+Q9. Extract invoice number + line items from a PDF?
+Answer: OCI Document Understanding
+
+Q10. Reduce LLM hallucination using company PDFs without fine-tuning first?
+Answer: RAG (embeddings + vector search + grounded generation)
+
+────────────────────────────────────────
+Quick map
+
+Language = text NLP
+Speech = audio
+Vision = images
+Document Understanding = documents/forms
+Jobs = repeatable ML tasks
+Model Deployments = HTTP model endpoints
+Superclusters = scale/performance for heavy AI
+VECTOR = semantic similarity in Oracle AI DB

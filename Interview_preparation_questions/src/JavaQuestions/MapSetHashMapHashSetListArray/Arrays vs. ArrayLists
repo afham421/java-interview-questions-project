@@ -1,0 +1,152 @@
+✅ Arrays vs ArrayLists (Java)
+
+Array: Primitive types (int, char, double) aur objects dono store kar sakta hai.
+
+ArrayList: Sirf objects store karta hai. Agar primitive store karna ho toh wrapper class use karni padti hai (jaise int → Integer). Autoboxing/unboxing JVM khud karta hai, lekin cost hoti hai.
+
+────────────────────────────────────────
+🔍 Quick comparison (interview table)
+
+| Feature              | Array                                      | ArrayList                                         |
+| -------------------- | ------------------------------------------ | ------------------------------------------------- |
+| Size                 | Fixed at creation                          | Dynamic (grows/shrinks capacity)                  |
+| Stores               | Primitives + objects                       | Objects only (wrappers for primitives)            |
+| Access `get(i)`      | `arr[i]` → `O(1)`                          | `list.get(i)` → `O(1)`                            |
+| Add at end           | N/A (fixed) / manual copy to larger array  | Amortized `O(1)`                                  |
+| Insert/remove middle | Manual shift → `O(n)`                      | Shift via `System.arraycopy` → `O(n)`             |
+| Memory               | Contiguous, exact length                   | Contiguous backing array + unused capacity        |
+| Type safety          | Runtime `ArrayStoreException` possible     | Compile-time generics                             |
+| API                  | `length` field, Arrays utility             | `size()`, `add`, `remove`, `contains`, …          |
+| Multidimensional     | Easy (`int[][]`)                           | Nested lists (`List<List<Integer>>`)              |
+| Thread-safe?         | No (shared mutable array)                  | No (use `Collections.synchronizedList` / CopyOnWrite) |
+| Best for             | Fixed size, primitives, performance-critical | Growing collections, rich List API             |
+
+────────────────────────────────────────
+✅ Contiguous Memory in Arrays vs. ArrayLists
+
+🔹 Arrays:
+Arrays in Java are stored in contiguous (continuous) memory locations.
+
+This means all elements are placed next to each other in memory.
+
+The JVM allocates a fixed-size block of memory when you create an array.
+
+```java
+int[] arr = new int[5]; // Allocates memory for 5 ints contiguously
+```
+
+🧠 Why?
+
+Arrays are low-level, fixed-size structures.
+
+Access is fast (`arr[i]`) because it uses direct indexing:
+`base_address + i * size_of_element`
+
+Java uses 0-based indexing because it simplifies memory calculations, comes from C/C++ tradition, and makes array/algorithm logic cleaner.
+
+🔹 ArrayList:
+Internally, ArrayList uses an `Object[]`, so elements live in contiguous memory — with abstraction.
+
+You don’t control the memory allocation.
+
+When the internal array gets full, ArrayList creates a new, larger array, copies all elements, then discards the old array.
+
+```java
+ArrayList<Integer> list = new ArrayList<>();
+list.add(1); // Internally backed by an Object[]
+```
+
+Important clarity:
+- At any moment, the **current** backing array is contiguous.
+- After resize, a **new** contiguous array is allocated (old one becomes GC eligible).
+- So: always contiguous internally; only “feels” more complex because capacity can change.
+
+Growth note (interview):
+- Empty `new ArrayList<>()` often starts at capacity **0**; first `add` grows (commonly to **10**).
+- Later growth is roughly **1.5×** old capacity (`old + old/2`).
+- `size` = elements used; `capacity` = backing array length (`capacity ≥ size`).
+
+```text
+capacity = 10, size = 3
+[ A | B | C | _ | _ | _ | _ | _ | _ | _ ]
+              ↑
+            size
+```
+
+────────────────────────────────────────
+🔍 Summary Table (memory)
+
+| Feature           | Array                      | ArrayList                            |
+| ----------------- | -------------------------- | ------------------------------------ |
+| Memory Allocation | Contiguous, fixed size     | Internally contiguous, but resizable |
+| Size              | Fixed                      | Dynamic                              |
+| Performance       | Faster for fixed/primitives; no boxing | Resize + boxing overhead possible |
+| Abstraction Level | Low (direct indexing)      | High (List API / JVM-managed growth) |
+
+🎤 Final explanation:
+"Arrays use contiguous memory for fast direct access. ArrayLists are also backed by a contiguous array, but they resize dynamically — allocate a larger array, copy elements, drop the old one. Layout stays contiguous; capacity is what changes."
+
+────────────────────────────────────────
+✅ Where are arrays stored in Java — heap or stack?
+
+In Java, arrays are objects, so:
+
+🟢 All arrays (regardless of type) are stored in the **heap**.
+
+Example:
+
+```java
+int[] arr = new int[5];
+```
+
+- `arr` (the reference) → stack (if local variable in a method)
+- `new int[5]` (actual array object) → heap
+
+🔧 Why heap?
+Because arrays are dynamically allocated objects. Heap allows:
+- Variable-size allocation
+- Sharing across methods/threads via references
+- Garbage collection
+
+| Part                        | Stack                   | Heap                  |
+| --------------------------- | ----------------------- | --------------------- |
+| `arr` (reference)           | Local variable on stack |                       |
+| `new int[5]` (actual array) |                         | Object stored in heap |
+
+Applies to:
+- Primitive arrays (`int[]`, `char[]`, …)
+- Object arrays (`String[]`, `Student[]`, …)
+
+Same idea for ArrayList: the `ArrayList` object + its backing `Object[]` are on the heap; a local reference to the list can sit on the stack.
+
+🔚 Summary:
+"In Java, the array itself (the actual data) is always on the heap because it's an object. The reference may be on the stack if it's a local variable."
+
+────────────────────────────────────────
+⚠️ Common traps
+
+1) `arr.length` vs `list.size()` — array = field; ArrayList = method.
+2) `Arrays.asList(1,2,3)` → fixed-size List (backed by array); `add`/`remove` throw. Prefer `new ArrayList<>(List.of(...))` when you need a growable list.
+3) Array covariance: `Object[] a = new String[1]; a[0] = 1;` compiles, fails at runtime (`ArrayStoreException`). Generics (`List<String>`) catch this at compile time.
+4) Autoboxing: `ArrayList<Integer>` stores wrappers, not raw `int` — more memory + GC pressure vs `int[]`.
+5) Neither is thread-safe by default.
+
+────────────────────────────────────────
+🧠 When to use what
+
+✅ Use **array** if:
+- Size is known / fixed
+- You need primitives (`int[]`) for speed/memory
+- Low-level / performance-critical code
+
+✅ Use **ArrayList** if:
+- Size grows/shrinks
+- You want List API (`add`, `remove`, `contains`, streams, etc.)
+- Default choice for most application collections
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+Array = fixed-size, contiguous, can hold primitives; access via `arr[i]`.
+ArrayList = resizable List backed by an `Object[]` on the heap; stores objects only (wrappers for primitives); `get` is `O(1)`, mid insert/remove is `O(n)` due to shifting, end-add is amortized `O(1)` with ~1.5× growth when full.
+Prefer array for fixed/primitive performance; prefer ArrayList for dynamic collections and richer API.

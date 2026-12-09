@@ -1,0 +1,196 @@
+AWS EC2 — Elastic Compute Cloud (Interview Notes)
+
+Related: `AWS RDS Managed Database`, `S3 Bucket Basics`
+
+────────────────────────────────────────
+🔹 What is EC2?
+
+EC2 = Elastic Compute Cloud
+AWS virtual servers (VMs) in the cloud.
+
+You rent compute: CPU + memory + network (+ optional local/attached storage).
+You choose OS (Amazon Linux, Ubuntu, Windows…), size, and region/AZ.
+
+Simple idea:
+  EC2 = your app server / backend host in AWS
+  You install Java, Tomcat/Spring Boot jar, Nginx, Docker, etc.
+
+
+────────────────────────────────────────
+🔹 Why use EC2?
+
+- Full control of OS and software (unlike fully managed services)
+- Scale up (bigger instance) or scale out (more instances)
+- Pay for what you use (seconds billing for most types)
+- Place apps close to users (regions / AZs)
+
+You manage:
+  - OS patching, security, disk, process restart
+  - App deployment, monitoring agents
+
+AWS manages:
+  - Physical hardware, hypervisor, networking fabric
+
+
+────────────────────────────────────────
+🔹 Key concepts (must know)
+
+1) Instance
+   One running virtual machine
+
+2) AMI (Amazon Machine Image)
+   Template for the OS + optional preinstalled software
+   Example: Amazon Linux 2023 AMI → launch instance from it
+
+3) Instance type
+   Size/family: CPU, RAM, network, storage profile
+   Examples:
+     - t3.micro / t3.small → burstable, cheap (dev/test)
+     - m5 / m6i → general purpose
+     - c5 / c6i → compute optimized
+     - r5 / r6i → memory optimized
+
+4) Region & Availability Zone (AZ)
+   Region = geographic area (e.g. ap-south-1 Mumbai)
+   AZ = isolated datacenter inside region (ap-south-1a, 1b…)
+   Multi-AZ = higher availability
+
+5) Security Group
+   Virtual firewall for the instance (stateful)
+   Rules: allow inbound port 22 (SSH), 443 (HTTPS), 8080 (app) from where?
+   Default: deny inbound, allow outbound
+
+6) Key Pair
+   SSH login (Linux): you keep private key (.pem), AWS stores public key
+   Windows: used to decrypt Administrator password
+
+7) Elastic IP (optional)
+   Static public IPv4 you can remappoint to another instance
+   (Free while attached to a running instance; charged if allocated unused)
+
+8) EBS (Elastic Block Store)
+   Network disk attached to the instance (like a hard disk)
+   Survives stop/start if configured; snapshots for backup
+   Root volume = OS disk
+
+9) User data
+   Startup script run on first boot (install Java, pull jar, start service)
+
+
+────────────────────────────────────────
+🔹 EC2 vs other compute (quick compare)
+
+| Service        | What it is                         | You manage              | Best for                    |
+| -------------- | ---------------------------------- | ----------------------- | --------------------------- |
+| EC2            | Virtual machine                    | OS + app                | Custom servers, full control|
+| Elastic Beanstalk | PaaS on top of EC2              | Mostly app              | Fast deploy Spring Boot     |
+| ECS / EKS      | Containers (Docker / K8s)          | Images + orchestration  | Microservices containers    |
+| Lambda         | Serverless functions               | Code only               | Event-driven, short jobs    |
+| RDS            | Managed database                   | Schema / SQL            | DB without OS ops           |
+
+Interview line:
+  “EC2 is the VM. RDS is managed DB. Lambda is serverless. ECS/EKS run containers.”
+
+
+────────────────────────────────────────
+🔹 Pricing models (interview favorite)
+
+| Model              | Meaning                                      | When                        |
+| ------------------ | -------------------------------------------- | --------------------------- |
+| On-Demand          | Pay by second/hour, no commitment            | Spiky / unknown load        |
+| Reserved Instance / Savings Plans | Commit 1–3 years, cheaper           | Steady production           |
+| Spot Instance      | Spare capacity, big discount, can be interrupted | Fault-tolerant / batch |
+| Dedicated Host     | Physical server for you                      | License / compliance        |
+
+
+────────────────────────────────────────
+🔹 Storage options on EC2
+
+| Storage     | Type        | Notes                                      |
+| ----------- | ----------- | ------------------------------------------ |
+| EBS         | Block       | Attached disk; persistent; most common     |
+| Instance Store | Ephemeral | Physically on host; data lost on stop/terminate |
+| EFS         | File (NFS)  | Shared across instances                    |
+| S3          | Object      | Not a boot disk; store files/backups/artifacts |
+
+Backend tip:
+  App jars/logs often on EBS; uploads/backups often to S3.
+
+
+────────────────────────────────────────
+🔹 Networking basics
+
+- VPC = your private network in AWS
+- Subnet = public or private slice of VPC
+- Public subnet + Internet Gateway → instance can have public IP
+- Private subnet → no direct internet; use NAT Gateway for outbound
+- Security Group → instance-level firewall
+- NACL → subnet-level (stateless; less used day-to-day than SG)
+
+Typical Spring Boot deploy:
+  ALB (load balancer) in public subnets
+  → EC2 / ASG in private subnets
+  → RDS in private subnets
+
+
+────────────────────────────────────────
+🔹 Auto Scaling & Load Balancing
+
+Auto Scaling Group (ASG):
+  Add/remove EC2 instances based on CPU / request count / custom metrics
+
+Elastic Load Balancer (ALB/NLB):
+  Distribute traffic across healthy instances
+
+Together = high availability + scale out for a Spring Boot fleet.
+
+
+────────────────────────────────────────
+🔹 Stop vs Hibernate vs Terminate
+
+| Action     | Instance gone? | EBS root kept?     | Billing compute? |
+| ---------- | -------------- | ------------------ | ---------------- |
+| Stop       | No (can start) | Yes                | No (storage yes) |
+| Hibernate  | No             | Yes + RAM to disk  | No               |
+| Terminate  | Yes (deleted)  | Usually deleted*   | No               |
+
+*Unless “Delete on termination” is disabled.
+
+
+────────────────────────────────────────
+🔹 IAM & access
+
+- Instance role (IAM Role → Instance Profile): preferred way for app to call S3/SQS/RDS APIs
+  No access keys in code
+- Security Group ≠ IAM
+  SG = network ports; IAM = API permissions
+
+
+────────────────────────────────────────
+🔹 Common interview Q&A
+
+Q: What is EC2?
+A: AWS virtual server (IaaS). You pick AMI + instance type + SG + key pair and run your app.
+
+Q: AMI vs Instance type?
+A: AMI = OS/image template. Instance type = CPU/RAM/network size.
+
+Q: Security Group vs NACL?
+A: SG is stateful, instance-level. NACL is stateless, subnet-level.
+
+Q: How do you make EC2 highly available?
+A: Multi-AZ, ALB + Auto Scaling, health checks; DB on RDS Multi-AZ.
+
+Q: EC2 vs Lambda?
+A: EC2 = always-on VM, long-running servers. Lambda = event-driven, no server to manage, short execution.
+
+Q: Where do you put a Spring Boot jar?
+A: On EC2 (systemd/Docker), or Beanstalk/ECS; artifacts often stored in S3.
+
+
+────────────────────────────────────────
+⭐ Interview answer (30 seconds)
+
+EC2 is AWS’s virtual machine service. You launch an instance from an AMI, choose an instance type, attach EBS storage, lock it with a Security Group, and optionally put it behind an ALB with Auto Scaling.
+Use On-Demand for flexibility, Reserved/Savings Plans for steady load, Spot for interruptible work.
+Compared to RDS/Lambda: EC2 gives full OS control; you own patching and the app process.

@@ -1,0 +1,97 @@
+Q: What is Unsupervised Learning?
+
+One line:
+Unsupervised learning finds structure in data without labeled answers (no y).
+
+────────────────────────────────────────
+🔹 Core idea
+
+Supervised: teach with correct answers
+Unsupervised: “here is data — find patterns yourself”
+
+No ground-truth labels during training.
+
+
+────────────────────────────────────────
+🔹 Main tasks
+
+1) Clustering
+   Group similar items together
+   Example: customer segmentation
+
+2) Dimensionality reduction
+   Compress many features into fewer useful ones
+   Example: PCA for visualization / noise reduction
+
+3) Anomaly / novelty patterns (often related)
+   Find unusual points that don’t fit groups
+   Example: odd transactions (can also be supervised)
+
+
+────────────────────────────────────────
+🔹 Clustering example (K-Means)
+
+Goal:
+  Split data into K groups by similarity
+
+Intuition:
+  1. Choose K cluster centers
+  2. Assign each point to nearest center
+  3. Recalculate centers
+  4. Repeat until stable
+
+Example:
+  Retail customers clustered by spending + frequency
+  → high-value, occasional, bargain hunters
+
+
+────────────────────────────────────────
+🔹 Common algorithms
+
+| Algorithm        | Type                     | Use                              |
+| ---------------- | ------------------------ | -------------------------------- |
+| K-Means          | Clustering               | Segments, grouping               |
+| Hierarchical     | Clustering               | Tree of clusters                 |
+| DBSCAN           | Density clustering       | Arbitrary shapes, noise points   |
+| PCA              | Dimensionality reduction | Compress / visualize             |
+| Autoencoders     | DL representation        | Compression / anomaly cues       |
+
+
+────────────────────────────────────────
+🔹 How do we evaluate without labels?
+
+Harder than supervised. Common approaches:
+  - Internal metrics (silhouette score, inertia)
+  - Business usefulness of clusters
+  - Visualization sanity checks
+  - Downstream task improvement
+
+
+────────────────────────────────────────
+🔹 Supervised vs Unsupervised (quick)
+
+| Point     | Supervised                | Unsupervised                 |
+| --------- | ------------------------- | ---------------------------- |
+| Labels    | Required                  | Not required                 |
+| Goal      | Predict known target      | Discover structure           |
+| Examples  | Classification/regression | Clustering / PCA             |
+| Metrics   | Accuracy, RMSE, F1        | Silhouette, usefulness       |
+
+
+────────────────────────────────────────
+🔹 Real-world uses
+
+- Customer segmentation for marketing
+- Topic grouping of documents
+- Compress features before modeling
+- Detect unusual behavior patterns
+- Explore unknown datasets before labeling
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Unsupervised learning works with unlabeled data to find structure — mainly
+clustering and dimensionality reduction. K-Means is a common clustering method.
+Success is judged by how useful the discovered groups/patterns are, since there
+is no standard labeled accuracy target.”

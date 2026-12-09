@@ -1,0 +1,100 @@
+If I annotate a “controller” class with @Service or @Component — is it a controller?
+
+Short answer:
+- `@Service` / `@Component` → it becomes a **Spring bean**
+- It becomes an **MVC/REST controller** only if it also has `@Controller` or `@RestController`
+  (because only then DispatcherServlet / HandlerMapping treats it as a web handler)
+
+Bean ≠ Controller.
+
+────────────────────────────────────────
+🔹 Stereotype roles
+
+| Annotation        | Is Spring bean? | Is web controller?     | Typical layer   |
+| ----------------- | --------------- | ---------------------- | --------------- |
+| `@Component`      | Yes             | No                     | Generic bean    |
+| `@Service`        | Yes             | No                     | Business logic  |
+| `@Repository`     | Yes             | No                     | Persistence     |
+| `@Controller`     | Yes             | Yes (MVC, often views) | Web             |
+| `@RestController` | Yes             | Yes (REST/JSON API)    | Web API         |
+
+Note:
+`@Service`, `@Repository`, `@Controller`, `@RestController` are all specialized `@Component`.
+But **only** `@Controller` / `@RestController` mark the class as an MVC handler.
+
+
+────────────────────────────────────────
+🔹 What Spring checks for request mapping
+
+`RequestMappingHandlerMapping` registers handler methods only for beans annotated with
+**`@Controller`** (including `@RestController`, which is meta-annotated with `@Controller`).
+
+So:
+
+// ❌ Bean YES, Controller NO — Postman URLs will NOT hit these methods
+@Service
+public class UserApi {
+    @GetMapping("/users")
+    public List<User> list() { ... }
+}
+
+// ❌ Same — bean only, not a web controller
+@Component
+public class UserApi {
+    @GetMapping("/users")
+    public List<User> list() { ... }
+}
+
+// ✅ Bean + Controller — mappings work
+@RestController
+@RequestMapping("/users")
+public class UserController {
+    @GetMapping
+    public List<User> list() { ... }
+}
+
+
+────────────────────────────────────────
+🔹 If I put BOTH — e.g. @RestController + @Service?
+
+@RestController
+@Service          // redundant / confusing, don’t do this
+public class UserController { ... }
+
+- Still a **controller** (because `@RestController` is present)
+- Also a bean (already true via `@RestController`)
+- Extra `@Service` does not change web behavior; it’s misleading for readers
+
+Prefer one stereotype that matches the layer:
+  - Web API → `@RestController`
+  - Business → `@Service`
+  - DAO → `@Repository`
+
+
+────────────────────────────────────────
+🔹 Interview trap
+
+Q: Class has `@GetMapping` but only `@Service`. Will Postman work?
+A: No (normally). It’s a bean, but HandlerMapping won’t treat it as a controller → 404.
+
+Q: Is `@RestController` a `@Component`?
+A: Yes (indirectly). `@RestController` → `@Controller` → `@Component`.
+
+
+────────────────────────────────────────
+🔹 Quick memory
+
+| You annotate with     | Spring manages as bean? | HTTP mapping works? |
+| --------------------- | ----------------------- | ------------------- |
+| `@Component` only     | Yes                     | No                  |
+| `@Service` only       | Yes                     | No                  |
+| `@Controller`         | Yes                     | Yes                 |
+| `@RestController`     | Yes                     | Yes (+ JSON body)   |
+
+
+────────────────────────────────────────
+⭐ Interview answer
+
+“`@Service` or `@Component` only makes the class a Spring bean, not a web controller.
+For DispatcherServlet to route Postman requests to its methods, the class needs `@Controller` or `@RestController`.
+Those annotations are what HandlerMapping looks for when registering request mappings.”

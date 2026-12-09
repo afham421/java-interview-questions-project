@@ -1,0 +1,141 @@
+AWS S3 Bucket — Interview Notes
+
+────────────────────────────────────────
+🔹 What is S3?
+
+S3 = Simple Storage Service
+Amazon’s object storage in the cloud.
+
+You store files as **objects** (images, PDFs, backups, logs, videos, static website files…),
+not as a traditional disk filesystem.
+
+
+────────────────────────────────────────
+🔹 What is a Bucket?
+
+A **bucket** is a container (like a top-level folder) that holds your objects in S3.
+
+```text
+AWS Account
+ └── S3
+      ├── my-app-uploads        ← bucket
+      │     ├── photos/a.jpg    ← object (key)
+      │     └── docs/cv.pdf
+      └── my-app-backups        ← another bucket
+            └── 2026-03-06.zip
+```
+
+Simple analogy:
+  - Bucket ≈ bucket / drive / root container
+  - Object ≈ file
+  - Key ≈ full path/name of the file inside the bucket
+
+
+────────────────────────────────────────
+🔹 Bucket naming rules (must know)
+
+- Globally unique name across all AWS accounts (like a DNS-style name)
+- 3–63 characters
+- Lowercase letters, numbers, hyphens
+- Must start/end with letter or number
+- No uppercase, no underscores (for standard naming)
+
+Examples:
+  ✅ `company-prod-invoices`
+  ❌ `My_Bucket` (uppercase / underscore issues)
+
+
+────────────────────────────────────────
+🔹 Object basics
+
+| Term     | Meaning                                      |
+| -------- | -------------------------------------------- |
+| Bucket   | Container for objects                        |
+| Object   | The actual data (file bytes)                 |
+| Key      | Object name/path (`folder/file.txt`)         |
+| Version  | Optional version ID if versioning enabled    |
+| Metadata | Content-Type, custom tags, etc.              |
+
+URL style ideas:
+  - Virtual-hosted: `https://bucket-name.s3.region.amazonaws.com/key`
+  - Path-style (older): `https://s3.region.amazonaws.com/bucket-name/key`
+
+Note: “folders” in S3 console are just prefixes in the key (`photos/a.jpg`).
+S3 is flat object storage with key prefixes, not a real directory tree.
+
+
+────────────────────────────────────────
+🔹 Why use S3 / buckets?
+
+- Durable & highly available object storage
+- Cheap for large unstructured data
+- Scales automatically (no capacity planning like a disk)
+- Integrates with CloudFront, Lambda, EC2, Glue, Athena, backups, static websites
+- Fine-grained access with IAM / bucket policies
+
+
+────────────────────────────────────────
+🔹 Important bucket features (interview)
+
+1) **Storage classes**
+   - Standard, Intelligent-Tiering, IA, Glacier, Deep Archive, etc.
+   - Trade cost vs retrieval speed
+
+2) **Versioning**
+   - Keep old versions of objects (helps recover deletes/overwrites)
+
+3) **Encryption**
+   - SSE-S3, SSE-KMS, SSE-C; also client-side encryption
+
+4) **Access control**
+   - IAM policies, bucket policies, ACLs (ACLs mostly legacy)
+   - Block Public Access settings (critical for security)
+
+5) **Lifecycle rules**
+   - Auto-move to cheaper class or expire/delete after N days
+
+6) **Replication**
+   - Cross-Region / Same-Region replication for DR
+
+7) **Static website hosting**
+   - Host HTML/CSS/JS from a bucket (often + CloudFront)
+
+
+────────────────────────────────────────
+🔹 Bucket vs “folder” vs EBS vs EFS (quick)
+
+| Storage     | Type            | Best for                        |
+| ----------- | --------------- | ------------------------------- |
+| S3 bucket   | Object storage  | Files/objects, backups, media   |
+| EBS         | Block disk      | EC2 OS/data volumes             |
+| EFS         | Shared file FS  | Shared POSIX filesystem         |
+
+S3 is not mounted like a normal drive by default (though tools can bridge it).
+
+
+────────────────────────────────────────
+🔹 Security golden rules
+
+- Keep buckets private by default
+- Turn on Block Public Access unless you truly need public
+- Prefer IAM roles over long-lived access keys
+- Encrypt sensitive data
+- Enable versioning + MFA delete for critical data (as needed)
+- Logging / access monitoring for audit
+
+
+────────────────────────────────────────
+🔹 Tiny Spring/Java mental link
+
+App uploads file → AWS SDK `PutObject` → stored in bucket with a key
+App downloads → `GetObject` by bucket + key
+Presigned URL → temporary secure upload/download link without making bucket public
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+An S3 bucket is a uniquely named container in Amazon S3 (object storage)
+that holds objects (files) identified by keys. It’s used for scalable,
+durable storage of unstructured data with features like versioning,
+lifecycle policies, encryption, and fine-grained access control.

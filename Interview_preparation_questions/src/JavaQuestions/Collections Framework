@@ -1,93 +1,115 @@
 📦 What is Java Collections Framework?
-Java Collections are data structures used to store, manipulate, and retrieve groups of objects efficiently.
+A set of interfaces + classes in java.util to store, manipulate, and retrieve groups of objects efficiently.
 
-It includes interfaces and classes for:
+Includes:
+- List, Set, Queue, Deque
+- Map (key-value — separate hierarchy)
+- Utility class: Collections
 
-Lists
+---
 
-Sets
+🌳 Hierarchy (interview must-know)
 
-Maps
+Iterable
+   └── Collection
+         ├── List
+         ├── Set
+         └── Queue
+               └── Deque
 
-Queues
+Map   ← NOT a subtype of Collection
 
-Stacks
+Also: Collection (interface) ≠ Collections (utility class)
 
-And more...
+---
 
-All classes are part of java.util package.
+🧩 Core Interfaces
 
-🧩 Core Interfaces in Collections
-| Interface | Description                           | Common Implementations                             |
-| --------- | ------------------------------------- | -------------------------------------------------- |
-| **List**  | Ordered collection, allows duplicates | `ArrayList`, `LinkedList`, `Vector`                |
-| **Set**   | No duplicates allowed                 | `HashSet`, `LinkedHashSet`, `TreeSet`              |
-| **Queue** | Follows FIFO, ordered processing      | `PriorityQueue`, `ArrayDeque`                      |
-| **Map**   | Key-value pairs, no duplicate keys    | `HashMap`, `LinkedHashMap`, `TreeMap`, `Hashtable` |
+| Interface | Description                              | Common Implementations                              |
+| --------- | ---------------------------------------- | --------------------------------------------------- |
+| List      | Ordered, allows duplicates, index access | ArrayList, LinkedList, Vector                       |
+| Set       | No duplicates                            | HashSet, LinkedHashSet, TreeSet                     |
+| Queue     | Typically FIFO processing                | PriorityQueue, LinkedList, ArrayDeque               |
+| Deque     | Double-ended queue (FIFO + LIFO)         | ArrayDeque, LinkedList                              |
+| Map       | Key-value pairs, unique keys             | HashMap, LinkedHashMap, TreeMap, Hashtable          |
 
+---
 
-📘 Common Classes and Usage
+📘 Common Usage
+
 ✅ List
-
 List<String> names = new ArrayList<>();
 names.add("Ali");
 names.add("Ahmed");
 System.out.println(names.get(0)); // Ali
-✅ Set
 
+✅ Set
 Set<Integer> numbers = new HashSet<>();
 numbers.add(10);
-numbers.add(10); // Duplicate, ignored
+numbers.add(10); // ignored
 System.out.println(numbers.size()); // 1
-✅ Map
 
+✅ Map
 Map<String, Integer> ages = new HashMap<>();
 ages.put("Ali", 25);
 System.out.println(ages.get("Ali")); // 25
-✅ Queue
 
+✅ Queue
 Queue<String> queue = new LinkedList<>();
 queue.add("Task1");
 queue.add("Task2");
-System.out.println(queue.poll()); // Task1
+System.out.println(queue.poll()); // Task1 (FIFO)
+
+---
 
 📊 Differences at a Glance
-| Feature    | **List**        | **Set**                         | **Map**                       |
-| ---------- | --------------- | ------------------------------- | ----------------------------- |
-| Order      | Maintains order | No order (except LinkedHashSet) | Key-based, not index-based    |
-| Duplicates | Allowed         | Not allowed                     | Keys not allowed to duplicate |
-| Access     | By index        | By iterator                     | By key                        |
 
+| Feature    | List              | Set                           | Map                         |
+| ---------- | ----------------- | ----------------------------- | --------------------------- |
+| Order      | Insertion order   | Usually no (LinkedHashSet yes)| By key (TreeMap sorted)     |
+| Duplicates | Allowed           | Not allowed                   | Duplicate keys not allowed  |
+| Access     | By index          | By iterator / contains        | By key                      |
+| Nulls      | Usually allowed   | HashSet: 1 null               | HashMap: 1 null key         |
+
+---
 
 📌 Specialized Collections
-| Collection        | Feature                                     |
-| ----------------- | ------------------------------------------- |
-| **ArrayList**     | Fast random access, slower inserts/removals |
-| **LinkedList**    | Fast inserts/deletes, slower access         |
-| **HashSet**       | No order, fast lookup                       |
-| **TreeSet**       | Sorted order                                |
-| **HashMap**       | Fast key-based access                       |
-| **TreeMap**       | Sorted by keys                              |
-| **PriorityQueue** | Elements sorted by priority                 |
 
+| Collection     | Feature                                      |
+| -------------- | -------------------------------------------- |
+| ArrayList      | Fast random access; slower mid insert/remove |
+| LinkedList     | Fast insert/delete; slower random access     |
+| HashSet        | Unordered; fast lookup                       |
+| LinkedHashSet  | Insertion order + unique                     |
+| TreeSet        | Sorted unique (Comparable/Comparator)        |
+| HashMap        | Fast key access; unordered                   |
+| LinkedHashMap  | Insertion-order map                          |
+| TreeMap        | Sorted by keys                               |
+| PriorityQueue  | Ordered by priority (heap)                   |
+| ArrayDeque     | Fast stack/queue replacement for Stack       |
+
+---
 
 🔁 Utility Class: Collections
-Java provides a helper class: java.util.Collections with methods like:
-
 
 Collections.sort(list);
 Collections.reverse(list);
 Collections.shuffle(list);
+Collections.unmodifiableList(list);
+Collections.synchronizedList(list);
 
-
+---
 
 ✅ Summary
+
 | Component           | Purpose                                      |
 | ------------------- | -------------------------------------------- |
-| `List`              | Ordered, duplicates allowed                  |
-| `Set`               | Unique elements                              |
-| `Map`               | Key-value pairs                              |
-| `Queue`             | Ordered processing (FIFO/LIFO)               |
-| `Collections` class | Utility methods for sorting, reversing, etc. |
+| List                | Ordered, duplicates allowed                  |
+| Set                 | Unique elements                              |
+| Map                 | Key-value pairs (not under Collection)       |
+| Queue / Deque       | FIFO processing / also LIFO via Deque        |
+| Collections class   | sort, reverse, sync, unmodifiable helpers    |
 
-
+💡 Interview tip:
+Prefer ArrayDeque over legacy Stack for LIFO.
+Prefer ArrayList over Vector unless you need synchronized legacy behavior.

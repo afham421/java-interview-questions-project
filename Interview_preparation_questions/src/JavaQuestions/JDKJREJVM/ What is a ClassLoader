@@ -1,0 +1,42 @@
+✅ What is a ClassLoader in Java?
+A ClassLoader is part of the JVM/JRE that loads .class bytecode into memory when a Java program runs.
+
+In simple terms:
+It loads Java classes into the JVM when needed (dynamic class loading).
+
+---
+
+📦 Why is it needed?
+Java does not load all classes at startup.
+Classes are loaded on demand when first used.
+ClassLoader handles finding the .class file, reading bytecode, and defining the Class object in the JVM.
+
+---
+
+🔄 What does a ClassLoader do?
+1. Locate the class (classpath / module path / custom source)
+2. Load bytecode into memory
+3. Create a Class object for the JVM to use
+
+A class identity = fully qualified name + ClassLoader
+(same name loaded by different loaders → different Class objects)
+
+---
+
+🧩 Main ClassLoader types (high level)
+1. Bootstrap ClassLoader → core JDK classes (java.lang.*, etc.)
+2. Platform ClassLoader → platform modules (Java 9+; older name: Extension)
+3. Application/System ClassLoader → your app classes from classpath
+4. Custom ClassLoader → load from DB, network, encrypted files, hot reload, etc.
+
+(See "Types of Class Loaders" for full hierarchy + parent delegation.)
+
+---
+
+⚙️ Class loading phases
+Loading → Linking (verify, prepare, resolve) → Initialization (static blocks/fields)
+
+---
+
+🧠 Interview one-liner
+ClassLoader loads .class files into the JVM on demand so classes are available only when needed, using a hierarchy with parent delegation.

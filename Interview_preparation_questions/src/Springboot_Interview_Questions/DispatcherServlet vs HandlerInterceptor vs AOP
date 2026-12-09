@@ -1,0 +1,133 @@
+DispatcherServlet vs HandlerInterceptor vs Spring AOP — are they the same?
+
+Short answer:
+They are DIFFERENT layers.
+All can “run something around” work, but they intercept at different places.
+
+────────────────────────────────────────
+🔹 1) DispatcherServlet (Front Controller)
+
+What it is:
+  The main Spring MVC entry point for HTTP requests.
+  Receives every web request → finds the right controller → returns response.
+
+Level: Web / HTTP request routing
+
+Flow:
+  Postman/Browser
+    → Tomcat
+      → DispatcherServlet
+        → Controller method
+      ← JSON/View
+
+Job:
+  - Map URL + HTTP method → controller
+  - Not for business logging/security around service methods
+
+One-liner:
+  DispatcherServlet = traffic police for HTTP requests.
+
+
+────────────────────────────────────────
+🔹 2) HandlerInterceptor (Spring MVC Interceptor)
+
+What it is:
+  Hooks around controller handling, still in the web layer.
+  Works WITH DispatcherServlet (preHandle / postHandle / afterCompletion).
+
+Level: HTTP request → Controller (web layer only)
+
+Flow:
+  DispatcherServlet
+    → Interceptor.preHandle()
+    → Controller
+    → Interceptor.postHandle() / afterCompletion()
+
+Typical use:
+  - Auth check on APIs
+  - Logging request/response time
+  - Add common headers
+  - Locale / tenant from request
+
+Does NOT wrap random @Service methods — only MVC request pipeline.
+
+One-liner:
+  HandlerInterceptor = filter-like hooks around controller calls.
+
+
+────────────────────────────────────────
+🔹 3) Spring AOP (Aspect / “AOP interceptor”)
+
+What it is:
+  Proxy-based extra behavior around Spring beans’ methods
+  (often @Service, @Repository, any Spring bean method matching a pointcut).
+
+Level: Method calls on Spring beans (any layer)
+
+Flow:
+  controller.orderService.placeOrder()
+    → AOP proxy (@Around / @Before)
+      → real OrderService.placeOrder()
+
+Typical use:
+  - @Transactional
+  - Logging/timing service methods
+  - Security on methods (@PreAuthorize is related idea)
+  - Custom @Audited aspects
+
+Not the same as DispatcherServlet.
+Not limited to HTTP — works even for non-web method calls (via Spring proxy).
+
+One-liner:
+  AOP = method-level interceptor via proxy + pointcut.
+
+
+────────────────────────────────────────
+🔹 Side-by-side
+
+| Point        | DispatcherServlet      | HandlerInterceptor        | Spring AOP                    |
+| ------------ | ---------------------- | ------------------------- | ----------------------------- |
+| What         | Front controller       | MVC request interceptor   | Method advice on beans        |
+| Scope        | All web requests       | Controller pipeline       | Pointcut-matched methods      |
+| Trigger      | Incoming HTTP          | Before/after controller   | Method invocation via proxy   |
+| Sees HTTP?   | Yes                    | Yes (request/response)    | Usually no (unless web bean)  |
+| Use for      | Routing to controller  | Web cross-cutting         | Service/repo cross-cutting    |
+| Example      | Find @GetMapping       | Check JWT on /api/**      | Log all *Service.*(..)        |
+
+
+────────────────────────────────────────
+🔹 Where they sit in one request
+
+HTTP request
+  → DispatcherServlet                 // route
+    → HandlerInterceptor.preHandle    // web cross-cut
+      → Controller
+        → Service (AOP proxy advice)  // method cross-cut
+          → Repository
+        ←
+      ←
+    → Interceptor afterCompletion
+  ← response
+
+
+────────────────────────────────────────
+🔹 Interview traps
+
+Q: Is DispatcherServlet an AOP interceptor?
+A: No. It’s the MVC front controller for HTTP routing.
+
+Q: Is HandlerInterceptor the same as AOP?
+A: No. Interceptor = web request pipeline. AOP = bean method proxies/pointcuts.
+
+Q: Can both run on one API call?
+A: Yes. Request hits DispatcherServlet → maybe Interceptor → Controller → AOP on Service.
+
+
+────────────────────────────────────────
+⭐ Interview answer
+
+“DispatcherServlet and Spring AOP are different.
+DispatcherServlet is the front controller that routes HTTP requests to the right controller.
+Spring AOP intercepts method calls on Spring beans using proxies and pointcuts (logging, tx, etc.).
+HandlerInterceptor is another web-layer hook around controllers — closer to filters than to AOP.
+Same request can pass through all three, but each solves a different problem.”

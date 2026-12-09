@@ -1,0 +1,43 @@
+❓ Why doesn't HashSet allow duplicates in Java?
+➤ Because HashSet is designed to store only unique elements (Set contract).
+
+---
+
+🧠 How does it work internally?
+HashSet uses a HashMap internally.
+Every element you add is stored as a key in that HashMap.
+The value is a dummy constant object (PRESENT).
+
+Keys in a HashMap are always unique, so:
+1. Java computes hashCode() to find the bucket
+2. Uses equals() to check if the same key already exists
+3. If equal key exists → duplicate is ignored (not added again)
+
+---
+
+🔁 Example:
+Set<String> names = new HashSet<>();
+names.add("Ali");          // true  → added
+names.add("Ali");          // false → duplicate ignored
+
+System.out.println(names); // [Ali]
+
+"Ali" is stored once because hashCode() + equals() matched the first entry.
+
+---
+
+🔐 Summary:
+
+| Reason                           | Explanation                                |
+| -------------------------------- | ------------------------------------------ |
+| Backed by `HashMap`              | `HashMap` doesn't allow duplicate keys     |
+| Uses `hashCode()` and `equals()` | To detect duplicates                       |
+| Set contract                     | Guarantees uniqueness                      |
+
+---
+
+💡 Interview Tips:
+- HashSet allows at most one null (because HashMap allows one null key).
+- add() returns false if element was already present.
+- For custom objects, override both equals() and hashCode() correctly — otherwise duplicates can slip in.
+- Order is not guaranteed (use LinkedHashSet for insertion order, TreeSet for sorted order).

@@ -1,0 +1,442 @@
+✅ ArrayList, HashMap & HashSet — Internal Working (Interview Deep Dive)
+
+Goal: explain what sits under the hood, how put/add/get work step-by-step,
+and which numbers interviewers expect (capacity, load factor, treeify, etc.).
+
+
+════════════════════════════════════════
+1) ArrayList — internal working
+════════════════════════════════════════
+
+Backing structure:
+```java
+transient Object[] elementData; // actual storage
+private int size;               // how many elements are “in use”
+```
+
+| Term       | Meaning                                      |
+| ---------- | -------------------------------------------- |
+| `size`     | Logical length (`list.size()`)               |
+| `capacity` | `elementData.length` (may be > size)         |
+
+Heap layout idea:
+- Local variable `list` → reference (stack if local)
+- `ArrayList` object + its `Object[]` → heap
+
+
+────────────────────────────────────────
+How operations work
+
+1) `get(i)`
+   - Bounds check → return `elementData[i]`
+   - Time: **O(1)**
+
+2) `add(e)` at end
+   - If `size == capacity` → grow
+   - `elementData[size] = e; size++`
+   - Time: **amortized O(1)**
+
+3) `add(i, e)` / `remove(i)` in the middle
+   - Shift elements with `System.arraycopy`
+   - Time: **O(n)** (shifting dominates)
+
+4) Growth (resize)
+   - New capacity ≈ `oldCapacity + (oldCapacity >> 1)` → ~**1.5×**
+   - Copy old array → new array
+   - Old array becomes GC-eligible
+
+```text
+Before grow: capacity=10, size=10 (full)
+After grow:  capacity=15, size=10  (+ room for next adds)
+[ A B C D E F G H I J _ _ _ _ _ ]
+```
+
+Default capacity notes:
+- `new ArrayList<>()` → capacity often **0** until first `add`
+- First grow commonly goes to **10**
+- `new ArrayList<>(n)` → initial capacity `n` (avoids early resizes)
+- `ensureCapacity(n)` / `trimToSize()` → tune capacity manually
+
+
+────────────────────────────────────────
+Complexity cheat-sheet (ArrayList)
+
+| Operation              | Time        | Why                          |
+| ---------------------- | ----------- | ---------------------------- |
+| `get(i)` / `set(i)`    | O(1)        | Direct index                 |
+| `add` at end           | Amortized O(1) | Occasional resize         |
+| `add(0, e)` / mid add  | O(n)        | Shift right                  |
+| `remove(i)`            | O(n)        | Shift left                   |
+| `contains` / `indexOf` | O(n)        | Linear scan                  |
+| Iterate                | O(n)        | Contiguous → cache-friendly  |
+
+Other interview points:
+- Not thread-safe
+- Fail-fast iterators (`modCount` → `ConcurrentModificationException`)
+- Stores objects only → primitives need wrappers (autoboxing)
+
+
+🎤 ArrayList one-liner:
+Resizable `Object[]` with `size` tracking used slots; random access O(1), mid insert/remove O(n) due to shifting; grows ~1.5× when full.
+
+
+════════════════════════════════════════
+2) HashMap — internal working
+════════════════════════════════════════
+
+Backing structure (Java 8+):
+```java
+transient Node<K,V>[] table; // array of buckets
+int size;                    // number of key-value mappings
+int threshold;               // when to resize (capacity * loadFactor)
+final float loadFactor;      // default 0.75f
+```
+
+Each bucket holds a `Node` (entry):
+```java
+static class Node<K,V> implements Map.Entry<K,V> {
+    final int hash;
+    final K key;
+    V value;
+    Node<K,V> next; // linked list (or tree node when treeified)
+}
+```
+
+Defaults:
+| Constant / field     | Typical value | Meaning                                      |
+| -------------------- | ------------- | -------------------------------------------- |
+| Initial capacity     | 16            | Starting table length (power of 2)           |
+| Load factor          | 0.75          | Resize when `size > capacity * 0.75`         |
+| Threshold            | 12 initially  | `16 * 0.75`                                  |
+| TREEIFY_THRESHOLD    | 8             | List → tree in a bucket                      |
+| UNTREEIFY_THRESHOLD  | 6             | Tree → list                                  |
+| MIN_TREEIFY_CAPACITY | 64            | Prefer resize over treeify if table < 64     |
+
+
+────────────────────────────────────────
+How index is computed
+
+```text
+hash = key.hashCode()  (then HashMap mixes/spreads bits — “hash() perturbation”)
+index = (n - 1) & hash     // n = table.length (power of 2)
+```
+
+Why `(n - 1) & hash` instead of `%`?
+- Faster bitwise AND when n is power of 2
+- Spreading hash bits reduces collisions from poor `hashCode()`s
+
+
+────────────────────────────────────────
+`put(key, value)` — step by step
+
+1) Compute hash of key (null key → bucket 0)
+2) Find bucket index: `(n - 1) & hash`
+3) If bucket empty → place new Node there
+4) If bucket has nodes:
+   - Walk list/tree
+   - If same key found (`hash` equal + `equals`) → **replace value**, return old
+   - Else append to list / insert into tree
+5) If bin list length ≥ 8 and table ≥ 64 → **treeify** that bucket (Red-Black Tree)
+   If table < 64 → prefer **resize** instead
+6) If `size > threshold` → **resize** (capacity × 2), re-distribute nodes
+7) `size++` for new mapping
+
+```text
+table (capacity 16):
+[0] → null
+[1] → (k1,v1) → (k2,v2)     // collision chain
+[2] → null
+...
+[5] → TREE (after treeify)  // only this bucket is a tree
+```
+
+
+────────────────────────────────────────
+`get(key)` — step by step
+
+1) Hash key → index
+2) Look at first node in bucket
+3) If key matches → return value
+4) Else traverse linked list **or** tree
+5) Not found → null
+
+Average: **O(1)**  
+Worst (bad collisions, pre–tree era): **O(n)** in one bucket  
+With treeified bucket: **O(log n)** for that bin
+
+
+────────────────────────────────────────
+Resize / rehash
+
+When `size > threshold`:
+1) New capacity = old × 2 (still power of 2)
+2) New threshold = newCapacity × loadFactor
+3) Nodes move to new table
+   - Because n is power of 2, a node either stays at same index
+     or moves by `oldCapacity` (bit trick — no full rehash of every key from scratch in modern JDK)
+
+Why load factor 0.75?
+- Balance: too low → waste memory (more empty buckets)
+- Too high → more collisions → slower lookups
+
+
+────────────────────────────────────────
+equals + hashCode contract (critical)
+
+For custom keys:
+1) Equal objects **must** have same `hashCode`
+2) Override **both** `equals` and `hashCode`
+3) Keys should be **immutable** while in the map (mutating key fields breaks lookup)
+
+```java
+map.put(key, "A");
+key.setId(99);      // BAD if id used in equals/hashCode
+map.get(key);       // may return null — wrong bucket now
+```
+
+
+────────────────────────────────────────
+Null + concurrency
+
+- ✅ One null key, many null values
+- ❌ Not thread-safe → use `ConcurrentHashMap` for concurrent writes
+- Fail-fast iterators (`ConcurrentModificationException`)
+
+
+🎤 HashMap one-liner:
+Array of buckets (power of 2); key hash → index; collisions = list then possibly Red-Black Tree (≥8 nodes, capacity ≥64); resizes at load factor 0.75 (~O(1) average).
+
+
+════════════════════════════════════════
+3) HashSet — internal working
+════════════════════════════════════════
+
+HashSet is **not** a separate hash table implementation.
+
+```java
+private transient HashMap<E, Object> map;
+private static final Object PRESENT = new Object(); // shared dummy value
+```
+
+| HashSet call     | Internally becomes              |
+| ---------------- | ------------------------------- |
+| `add(e)`         | `map.put(e, PRESENT)`           |
+| `contains(e)`    | `map.containsKey(e)`            |
+| `remove(e)`      | `map.remove(e)`                 |
+| `size()`         | `map.size()`                    |
+
+So:
+- Element uniqueness = HashMap **key** uniqueness
+- Values are always the same dummy `PRESENT` object (memory-cheap shared sentinel)
+- Same hashing, collision, treeify, resize rules as HashMap
+- ✅ One null element allowed (maps to null key)
+- ❌ No insertion order (`LinkedHashSet` if you need it)
+- ❌ Not thread-safe
+
+
+────────────────────────────────────────
+Why wrap HashMap?
+
+- Reuse proven hash-table logic
+- Set semantics = “keys only”
+- `add` returns `false` if key already existed (`put` returned non-null old value)
+
+
+🎤 HashSet one-liner:
+Wrapper over HashMap — elements are keys, value is a dummy `PRESENT` object; uniqueness and performance come from HashMap.
+
+
+════════════════════════════════════════
+4) Side-by-side internals
+════════════════════════════════════════
+
+| Topic              | ArrayList                    | HashMap                          | HashSet                         |
+| ------------------ | ---------------------------- | -------------------------------- | ------------------------------- |
+| Backing            | `Object[]`                   | `Node[]` buckets                 | `HashMap<E,Object>`             |
+| Access key         | Index `i`                    | Key hash → bucket                | Element as map key              |
+| Duplicates         | Allowed                      | Unique keys                      | Unique elements                 |
+| Order              | Insertion / index order      | No guarantee                     | No guarantee                    |
+| Null               | Allowed elements             | 1 null key                       | 1 null element                  |
+| Grow trigger       | Array full (~1.5×)           | size > threshold (LF 0.75, ×2)   | Same as HashMap                 |
+| Avg complexity     | get O(1), mid write O(n)     | get/put O(1)                     | add/contains O(1)               |
+| Thread-safe        | No                           | No                               | No                              |
+
+
+────────────────────────────────────────
+📌 Grow trigger — examples (easy to remember)
+
+Think: **when** does storage enlarge, and **by how much**?
+
+🔹 Example A — ArrayList (~1.5× when FULL)
+
+Trigger = backing array has **no empty slot** (`size == capacity`).
+It does NOT wait for a load factor. Full = grow.
+
+```text
+Start after first adds settled at capacity 10:
+
+size=9,  capacity=10
+[ A B C D E F G H I _ ]
+                        ↑ one free slot — NO grow yet
+
+list.add("J");
+size=10, capacity=10   ← FULL, but element still fits in last slot
+[ A B C D E F G H I J ]
+
+list.add("K");         ← need 11th slot → GROW first
+newCapacity = 10 + (10 >> 1) = 10 + 5 = 15   (~1.5×)
+copy 10 elements → new array → then place "K"
+
+size=11, capacity=15
+[ A B C D E F G H I J K _ _ _ _ ]
+```
+
+```java
+List<String> list = new ArrayList<>(10); // capacity 10 from start
+for (int i = 1; i <= 10; i++) list.add("e" + i); // size=10, capacity=10
+list.add("e11"); // GROW → capacity 15, then add
+```
+
+Rule of thumb:
+- ArrayList grows when it is **100% full** (no free cell for the next element).
+- Growth factor ≈ **1.5×** (not double).
+
+
+🔹 Example B — HashMap (resize when size > threshold, then ×2)
+
+Trigger is **NOT** “every bucket full”.
+Trigger = number of entries crosses threshold:
+
+```text
+threshold = capacity × loadFactor
+default: capacity=16, loadFactor=0.75 → threshold=12
+```
+
+```text
+capacity = 16 buckets
+threshold = 12
+
+put #1  … put #12
+size=12, capacity=16, threshold=12
+→ still OK (resize check is typically after insert when size exceeds threshold)
+
+put #13
+size becomes 13 → 13 > 12 → RESIZE
+newCapacity = 16 × 2 = 32
+newThreshold = 32 × 0.75 = 24
+re-place existing entries into the bigger table
+```
+
+```java
+Map<Integer, String> map = new HashMap<>(); // capacity 16, LF 0.75, threshold 12
+for (int i = 1; i <= 12; i++) map.put(i, "v" + i); // size=12
+map.put(13, "v13"); // size=13 > 12 → grow to capacity 32, threshold 24
+```
+
+Why not wait until all 16 buckets are used?
+- Many keys can collide into the **same** bucket while other buckets stay empty.
+- So HashMap resizes early (at ~75% entries) to keep collisions low — even if some slots look “empty”.
+
+```text
+Visual idea (simplified):
+16 buckets, only ~12 entries, but some buckets already have chains:
+
+[0]=a→a2   [1]=b   [2]=null ... [7]=h→h2→h3 ...
+         ↑ still empty buckets, but size hit threshold → resize anyway
+```
+
+
+🔹 Example C — HashSet (same trigger as HashMap)
+
+HashSet `add` → `map.put(element, PRESENT)`.
+So it uses the **same** capacity / load factor / threshold / ×2 resize.
+
+```text
+new HashSet<>()
+→ internal HashMap capacity 16, threshold 12
+
+add 12 distinct elements → size 12
+add 13th distinct element → map resizes 16 → 32 (threshold 24)
+```
+
+```java
+Set<Integer> set = new HashSet<>();
+for (int i = 1; i <= 12; i++) set.add(i); // internal map size=12
+set.add(13); // 13th unique → same HashMap resize (16 → 32)
+```
+
+Duplicate does NOT grow anything:
+```java
+set.add(5); // already present → ignored, size unchanged, no resize
+```
+
+
+🔹 Side-by-side of the three examples
+
+|          | When grow happens                         | New size of storage      |
+| -------- | ----------------------------------------- | ------------------------ |
+| ArrayList | Next add needs a slot but array is full  | capacity ≈ old × **1.5** |
+| HashMap   | `size > capacity × 0.75` (threshold)     | capacity = old × **2**   |
+| HashSet   | Same as HashMap (unique adds only)       | same × **2**             |
+
+Mini numbers to memorize:
+- ArrayList: full **10** → grow to **15**
+- HashMap/HashSet: after **13th** entry on default map → **16 → 32**
+
+
+════════════════════════════════════════
+5) Tiny code walk-through
+════════════════════════════════════════
+
+```java
+// ArrayList
+List<String> list = new ArrayList<>();
+list.add("A");           // may grow 0 → 10, store at [0]
+list.add("B");           // [1]
+list.add(0, "Z");        // shift A,B right → [Z,A,B]
+
+// HashMap
+Map<String, Integer> map = new HashMap<>();
+map.put("apple", 1);     // hash → bucket → new Node
+map.put("apple", 2);     // same key → replace value (size unchanged)
+map.get("apple");        // hash → bucket → equals → 2
+
+// HashSet
+Set<String> set = new HashSet<>();
+set.add("apple");        // map.put("apple", PRESENT) → true
+set.add("apple");        // duplicate → false
+set.contains("apple");   // map.containsKey → true
+```
+
+
+════════════════════════════════════════
+6) Common interview Q&A
+════════════════════════════════════════
+
+Q: ArrayList vs HashMap — kab kya?
+A: Need ordered indexable list → ArrayList. Need key→value lookup → HashMap.
+
+Q: HashSet ka data kahan store hota hai?
+A: Internally HashMap ke keys mein; value dummy `PRESENT` hai.
+
+Q: HashMap collision pe kya hota hai?
+A: Same bucket mein linked list; Java 8+ pe bin ≥ 8 aur table ≥ 64 ho toh Red-Black Tree.
+
+Q: Load factor 0.75 kyun?
+A: Memory waste vs collision rate ka balance; default sweet spot.
+
+Q: Custom object as key/set element?
+A: `equals` + `hashCode` sahi override karo; ideally immutable key.
+
+Q: Capacity vs size (ArrayList)?
+A: size = elements; capacity = backing array length (can be larger).
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+ArrayList = growable `Object[]` (`size` + `capacity`); O(1) index access; mid insert/remove shifts → O(n); grows ~1.5×.
+
+HashMap = power-of-2 bucket array; hash → index; collisions as list (then tree if bad); resizes at 0.75 load factor; average O(1) get/put.
+
+HashSet = HashMap wrapper; elements stored as keys with a shared dummy value; same hashing/collision/resize behavior as HashMap.

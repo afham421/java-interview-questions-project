@@ -1,0 +1,103 @@
+Basic Machine Learning Demo — End-to-End Notes (Part 1 & 2)
+
+One line:
+A basic ML demo shows the full loop: data → prepare → train → predict → evaluate.
+
+────────────────────────────────────────
+🔹 What the demos usually teach
+
+Part 1 (setup + first model):
+  - Open Jupyter
+  - Load a simple dataset
+  - Inspect columns / missing values
+  - Separate features (X) and label (y)
+  - Train/test split
+  - Fit a simple model
+
+Part 2 (improve + evaluate):
+  - Make predictions
+  - Compute metrics
+  - Compare another algorithm
+  - Discuss overfitting / better features
+  - Interpret results in plain language
+
+
+────────────────────────────────────────
+🔹 Minimal mental pipeline
+
+Raw data
+  → clean / transform
+  → X (features), y (target)
+  → train/test split
+  → model.fit(train)
+  → predict(test)
+  → score with metrics
+  → decide if good enough
+
+
+────────────────────────────────────────
+🔹 Example skeleton (classification)
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report
+
+# X = feature matrix, y = labels
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+
+preds = model.predict(X_test)
+print(accuracy_score(y_test, preds))
+print(classification_report(y_test, preds))
+
+
+────────────────────────────────────────
+🔹 Example skeleton (regression)
+
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+preds = model.predict(X_test)
+print(mean_absolute_error(y_test, preds))
+print(r2_score(y_test, preds))
+
+
+────────────────────────────────────────
+🔹 Demo talking points (interview / skill check)
+
+1. Why split train/test?
+   To check performance on unseen data.
+
+2. Why random_state?
+   Reproducible splits/results.
+
+3. What if accuracy is high but recall is low?
+   Model misses many true positives — bad for fraud/disease.
+
+4. What next after a first model?
+   Better features, try another model, tune hyperparameters, check errors.
+
+
+────────────────────────────────────────
+🔹 Common libraries you’ll see
+
+| Library        | Use                              |
+| -------------- | -------------------------------- |
+| pandas         | tables / CSV handling            |
+| numpy          | numeric arrays                   |
+| matplotlib/seaborn | charts                       |
+| scikit-learn   | classic ML models + metrics      |
+
+
+────────────────────────────────────────
+✅ Short takeaway
+
+Basic ML demos prove the workflow, not just the algorithm name.
+If you can explain data prep → split → fit → predict → metric, you pass the foundation level.

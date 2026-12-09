@@ -1,36 +1,70 @@
-In Java, a class variable is a variable that is associated with the class itself rather than with instances of the class.
-These variables are declared with the static keyword and are shared among all instances of the class. Here's a detailed look at class variables:
+✅ Class Variable (Static Variable) in Java
+A class variable belongs to the class itself, not to any object.
+Declared with static — shared by all instances of the class.
 
-Characteristics of Class Variables
-Static Keyword: Class variables are declared with the static keyword. This keyword indicates that the variable belongs to the class rather than to any specific instance.
+---
 
-Shared Across Instances: All instances of the class share the same class variable. Any change made to the variable affects all instances of the class.
+🔹 Characteristics
+1. Static keyword → belongs to class, not object
+2. Shared across all instances → one change is visible to all objects
+3. Access via class name (recommended): MyClass.classVariable
+   (Access via object also works, but avoid it — confusing)
+4. Initialized when class is first loaded (before any object is created)
+5. Can initialize at declaration or in a static block
 
-Accessed via Class Name: While you can access class variables through an instance of the class, it is more common and recommended to access them using the class name.
+---
 
-Initialization: Class variables are initialized when the class is first loaded. You can provide an initial value during declaration or through a static initializer block.
-
-Syntax
+🔹 Example
 
 public class MyClass {
-    // Class variable
-    static int classVariable = 0;
+    static int classVariable = 0;   // class variable
 
-    // Static block for initialization
     static {
-        classVariable = 10;
+        classVariable = 10;         // static block init
     }
 
-    // Instance variable
-    int instanceVariable;
+    int instanceVariable;           // instance variable (per object)
 
-    // Constructor
     public MyClass(int value) {
         instanceVariable = value;
     }
 
-    // Class method
     public static void incrementClassVariable() {
-        classVariable++;
+        classVariable++;            // OK — static method can use static field
+        // instanceVariable++;      // ❌ compile error — no object here
     }
 }
+
+✅ Usage:
+MyClass a = new MyClass(1);
+MyClass b = new MyClass(2);
+
+MyClass.classVariable = 100;
+System.out.println(a.classVariable); // 100 (same shared value)
+System.out.println(b.classVariable); // 100
+
+MyClass.incrementClassVariable();
+System.out.println(MyClass.classVariable); // 101
+
+a.instanceVariable = 5;
+System.out.println(b.instanceVariable); // still 2 (separate per object)
+
+---
+
+🔹 Class Variable vs Instance Variable
+
+| Feature        | Class variable (`static`)     | Instance variable              |
+| -------------- | ----------------------------- | ------------------------------ |
+| Belongs to     | Class                         | Object                         |
+| Copies         | One (shared)                  | One per object                 |
+| Memory         | Method Area / Metaspace area  | Heap (with object)             |
+| Access         | ClassName.var                 | object.var                     |
+| Needs object?  | No                            | Yes                            |
+
+---
+
+💡 Interview Tips:
+- Also called static variable / static field
+- Constants often: `public static final double PI = 3.14;`
+- Static methods can access only static members directly
+- Loaded/initialized once when class loads — good for counters, configs, shared state

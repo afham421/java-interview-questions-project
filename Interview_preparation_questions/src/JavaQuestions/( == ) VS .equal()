@@ -1,11 +1,13 @@
 🔁 == Operator vs equals() Method in Java
+
 | Feature             | `==` Operator                               | `equals()` Method                     |
 | ------------------- | ------------------------------------------- | ------------------------------------- |
-| ✅ Used for          | Comparing **references** (memory locations) | Comparing **values** (actual content) |
-| 📦 Works on         | All data types (primitives + objects)       | Only objects                          |
-| 📍 Reference check? | Yes                                         | No (unless not overridden)            |
-| 🎯 Value check?     | No                                          | Yes (if properly overridden)          |
+| Used for            | Comparing references (memory locations)     | Comparing values (actual content)     |
+| Works on            | All data types (primitives + objects)       | Only objects                          |
+| Reference check?    | Yes                                         | No (unless not overridden)            |
+| Value check?        | No (except primitives)                      | Yes (if properly overridden)          |
 
+---
 
 🧪 Example with Strings:
 
@@ -15,6 +17,8 @@ String b = new String("Java");
 System.out.println(a == b);       // false → different memory locations
 System.out.println(a.equals(b));  // true  → same content
 
+---
+
 🧪 Example with Primitives:
 
 int x = 5;
@@ -22,15 +26,26 @@ int y = 5;
 
 System.out.println(x == y); // true → compares values directly
 
+---
+
+⚠️ String Pool Gotcha:
+
+String a = "Java";
+String b = "Java";
+System.out.println(a == b);                   // true  → same pool reference
+System.out.println(a == new String("Java"));  // false → different object
+
+Always use .equals() for String content comparison.
+
+---
+
 💡 Summary:
-Use == when you want to check if two variables point to the same object.
+- Use == to check if two variables point to the same object (or for primitives).
+- Use equals() to check if two objects have the same content/value.
+- Prefer Objects.equals(a, b) for null-safe content comparison.
 
-Use equals() when you want to check if two objects have the same content/value.
-
+---
 
 Note:
-
-In the cases where the equals method is not overridden in a class, then the class uses the default implementation of the equals method that is closest to the parent class.
-
-Object class is considered as the parent class of all the java classes. The implementation of the equals method in the Object class uses the == operator to compare two objects.
-This default implementation can be overridden as per the business logic
+If equals() is not overridden, the class inherits Object.equals(), which uses == (reference comparison).
+Override equals() (and hashCode()) when you need content-based equality.

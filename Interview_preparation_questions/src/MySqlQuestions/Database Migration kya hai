@@ -50,3 +50,19 @@ Roman Urdu Summary:
 Database migration ka matlab hai ke database schema ke changes ko step by step scripts ki form mein track
  karna aur automatic apply karna, taake dev, test, aur production sab jagah database ek jaisa ho.
 Spring Boot projects mein mostly Flyway ya Liquibase use hota hai.
+
+
+────────────────────────────────────────
+Two meanings of “migration” (interview clarity)
+
+1) Schema migration (this file)
+   Versioned DDL changes with Flyway/Liquibase across environments.
+
+2) Data / platform migration
+   Move data between systems (Oracle → MySQL, SQL Server → warehouse).
+   Uses ETL/ELT, type mapping, validation, cutover.
+   See → ETL Processes and Data Integration
+        → Oracle SQL Server MySQL Teradata
+        → Backup and Restore (always backup before big cutover)
+
+DBA tip: never run a large platform migration without tested backup + rollback plan.

@@ -1,0 +1,163 @@
+Agentic AI for Database (OCI AI Foundations — Module 9)
+
+Focus: Oracle AI Database + Vector Search + Select AI + Agents + MCP
+so apps can ask natural-language questions and run RAG-style workflows on data.
+
+────────────────────────────────────────
+🔹 Why “AI for Database”?
+
+Enterprise truth often lives in the DB (transactions, docs metadata, embeddings).
+Bringing AI next to data reduces:
+  - data movement
+  - security sprawl
+  - stale copies in external vector DBs (when DB can store vectors too)
+
+Oracle AI Database / Autonomous AI Database features in this module:
+  - AI Vector Search
+  - Select AI (NL → SQL / narrated answers)
+  - Agent frameworks / Private Agent Factory
+  - MCP Server for tool/data access by AI clients
+
+
+────────────────────────────────────────
+🔹 Introduction to Oracle AI Vector Search
+
+VECTOR data type stores embeddings (semantic fingerprints of text/docs/images).
+
+Compare documents/items by distance between vectors (similarity search),
+not only by exact keyword match.
+
+Exam-style fact:
+  Oracle Database 23ai uses the VECTOR type to compare documents (semantic similarity).
+
+Benefits:
+  - Semantic search (“policies about remote work”) not just keyword “remote”
+  - RAG retrieval inside/near the database
+  - Combine relational filters + vector similarity (hybrid queries)
+
+
+────────────────────────────────────────
+🔹 Oracle AI Vector Search Workflow
+
+Typical end-to-end flow:
+
+```text
+1) Prepare content (table rows, docs, reviews)
+2) Chunk long text (optional but common for RAG)
+3) Generate embeddings (embedding model — e.g. ONNX model in DB / OCI model)
+4) Store VECTOR column + metadata
+5) Create vector index (e.g. HNSW for approximate nearest neighbor)
+6) Query: embed user question → similarity search → top-k chunks
+7) (Optional) Pass chunks to LLM for grounded answer (RAG)
+```
+
+Distance metrics (conceptually):
+  - Cosine similarity
+  - Euclidean (L2)
+  - Dot product (depending on setup)
+
+Index note:
+  HNSW ≈ fast approximate nearest neighbor — good performance on similarity search.
+
+
+────────────────────────────────────────
+🔹 Oracle AI Database Private Agent Factory
+
+Purpose:
+  Build / configure private AI agents that work with your DB/enterprise data
+  under your tenancy controls (not a public unmanaged chatbot).
+
+What agents do here:
+  - Use RAG tools over knowledge in/near DB
+  - Follow configured instructions
+  - Call approved tools only
+  - Deploy endpoints for apps to query
+
+Interview line:
+  “Private Agent Factory helps stand up governed agents on Oracle AI data,
+   with retrieval and tools, instead of wiring everything from scratch.”
+
+
+────────────────────────────────────────
+🔹 Oracle Select AI Agent Framework
+
+Select AI:
+  Ask natural language questions against Autonomous Database;
+  service helps generate SQL / return tabular or narrated answers using LLMs.
+
+Typical setup ideas from the course family:
+  - Create Autonomous DB
+  - Configure credentials / AI profile (link to OCI Generative AI or other LLM)
+  - Run NL queries
+  - Review formats: tabular, narrated, JSON
+
+Select AI Agent Framework:
+  Extends beyond one-shot NL→SQL into agent-style orchestration
+  (multi-step reasoning + tools + RAG patterns around DB data).
+
+Use cases:
+  - Business users ask “top 10 customers by churn risk last quarter”
+  - Analyst copilots over warehouse tables
+  - Combine SQL precision + LLM narration
+
+
+────────────────────────────────────────
+🔹 Oracle Autonomous AI Database MCP Server
+
+MCP (Model Context Protocol) server on Autonomous AI Database:
+  Exposes DB capabilities/tools/data access to AI clients through a standard protocol.
+
+Why useful:
+  - Agents/IDEs/AI apps connect consistently
+  - Less custom glue code per consumer
+  - Fits enterprise tool-calling patterns from Module 6
+
+Remember:
+  MCP = connector standard; DB MCP Server = Oracle’s DB-side endpoint for AI tools.
+
+
+────────────────────────────────────────
+🔹 How the pieces fit
+
+```text
+User question
+    │
+    ├─ Select AI ───────────► NL → SQL → tables / narration
+    │
+    ├─ Vector Search ───────► embed → similar chunks (RAG context)
+    │
+    └─ Agent (Private Factory / Select AI Agents)
+            ├─ RAG tool
+            ├─ SQL / functions
+            └─ MCP tools from ADB
+                    ▼
+              Grounded answer / action
+```
+
+
+────────────────────────────────────────
+🔹 Security reminders (DB + AI)
+
+- Credentials / AI profiles stored securely
+- IAM + DB privileges still apply
+- Don’t let agents run arbitrary destructive SQL without controls
+- Mask PII in logs/prompts where required
+- Prefer private networking for production agents
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+Oracle brings AI to the database with VECTOR search for semantic retrieval,
+Select AI for natural-language querying, and agent frameworks (plus MCP)
+so enterprise apps can run grounded, tool-using AI on governed data.
+
+
+────────────────────────────────────────
+Quick traps
+
+1) VECTOR type → semantic document comparison (not String/Boolean).
+2) Vector Search retrieves similar content; LLM generates the final wording (RAG).
+3) Select AI is NL over DB — not a replacement for backups/HA.
+4) MCP standardizes tool/data access; it is not itself the LLM.
+5) HNSW helps approximate nearest-neighbor performance for vector indexes.

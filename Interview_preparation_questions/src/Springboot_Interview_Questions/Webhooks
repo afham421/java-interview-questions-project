@@ -1,0 +1,377 @@
+Webhooks
+
+A webhook is a way for one system to notify another system in real time
+by sending an HTTP callback (usually POST) when an event happens.
+
+Simple idea:
+  “Don’t keep asking me if something changed — I’ll call your URL when it does.”
+
+
+Webhook vs Polling (interview favorite)
+
+Polling:
+  Your app repeatedly calls another API:
+    GET /orders/status every 5 seconds
+  Pros: simple to start
+  Cons: wasted calls, delay, higher load
+
+Webhook:
+  Other system pushes event to your endpoint when something happens:
+    POST https://myapp.com/webhooks/payment-success
+  Pros: real-time, fewer unnecessary requests
+  Cons: you must expose a public URL; need security + retries + idempotency
+
+
+How a webhook works
+
+1) Your app registers a callback URL with the provider
+   Example: https://api.mycompany.com/webhooks/stripe
+
+2) An event happens at the provider
+   Example: payment succeeded, Git push, order shipped
+
+3) Provider sends HTTP request to your URL
+   Usually POST + JSON body describing the event
+
+4) Your app receives it, verifies authenticity, processes it,
+   and returns a success status (typically 2xx)
+
+
+Typical webhook request
+
+POST /webhooks/payment
+Content-Type: application/json
+X-Signature: <hmac signature>
+
+{
+  "event": "payment.succeeded",
+  "paymentId": "pay_123",
+  "amount": 1000,
+  "currency": "USD"
+}
+
+
+────────────────────────────────────────
+Full example: Payment webhook (easy to picture)
+
+Story:
+  Customer pays on Stripe/PayPal-like provider.
+  Your shop app must mark the order PAID and send email —
+  without polling “is payment done?” every few seconds.
+
+Actors:
+  Provider (Payment Gateway)  →  sends webhook
+  Your Spring Boot app        →  receives webhook
+
+
+Step-by-step flow
+
+1) You register in provider dashboard:
+     Callback URL = https://shop.mycompany.com/webhooks/payment
+     Shared secret = whsec_abc123
+
+2) Customer pays for order ORD-1001 → provider event: payment.succeeded
+
+3) Provider POSTs to your URL:
+
+POST https://shop.mycompany.com/webhooks/payment
+Content-Type: application/json
+X-Signature: t=1710000000,v1=3f2a9c...     (HMAC of body)
+
+{
+  "eventId": "evt_999",
+  "event": "payment.succeeded",
+  "orderId": "ORD-1001",
+  "paymentId": "pay_123",
+  "amount": 2500,
+  "currency": "USD"
+}
+
+4) Your app:
+   - verifies X-Signature with whsec_abc123
+   - if eventId evt_999 already processed → return 200 (idempotent)
+   - else mark order ORD-1001 as PAID, enqueue email
+   - return 200 OK quickly
+
+5) If your app was down / returned 500:
+   Provider retries later with the SAME eventId → your idempotency saves you
+
+
+Diagram
+
+Customer pays
+     ↓
+Payment Provider
+     ↓  POST /webhooks/payment  (+ signature)
+Your Spring Boot app
+     ↓ verify signature
+     ↓ skip if eventId already seen
+     ↓ update Order = PAID
+     ↓ send email (async)
+     ↓ 200 OK
+Provider stops retrying
+
+
+────────────────────────────────────────
+Spring Boot receiver (complete-ish example)
+
+// application.properties
+// webhook.payment.secret=whsec_abc123
+
+@RestController
+@RequestMapping("/webhooks")
+public class PaymentWebhookController {
+
+    private final PaymentWebhookService webhookService;
+
+    public PaymentWebhookController(PaymentWebhookService webhookService) {
+        this.webhookService = webhookService;
+    }
+
+    @PostMapping("/payment")
+    public ResponseEntity<String> handlePayment(
+            @RequestBody String payload,
+            @RequestHeader("X-Signature") String signature) {
+
+        // 1) Verify HMAC — reject fakes early
+        if (!webhookService.isValidSignature(payload, signature)) {
+            return ResponseEntity.status(401).body("invalid signature");
+        }
+
+        // 2) Parse JSON
+        PaymentEvent event = webhookService.parse(payload);
+
+        // 3) Idempotency — duplicate delivery? acknowledge and exit
+        if (webhookService.alreadyProcessed(event.getEventId())) {
+            return ResponseEntity.ok("duplicate ignored");
+        }
+
+        // 4) Mark processed + do business work (or push to queue and return)
+        webhookService.process(event);   // update order, send email async
+
+        // 5) Fast 200 so provider does not retry
+        return ResponseEntity.ok("received");
+    }
+}
+
+
+@Service
+public class PaymentWebhookService {
+
+    @Value("${webhook.payment.secret}")
+    private String secret;
+
+    // In real apps: DB table webhook_event(event_id PK, processed_at)
+    private final Set<String> processedEventIds = ConcurrentHashMap.newKeySet();
+
+    private final OrderService orderService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public PaymentWebhookService(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    public boolean isValidSignature(String payload, String signatureHeader) {
+        // Demo: header = hex HMAC-SHA256 of raw body
+        String expected = hmacSha256Hex(secret, payload);
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8),
+                signatureHeader.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    public PaymentEvent parse(String payload) {
+        try {
+            return objectMapper.readValue(payload, PaymentEvent.class);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("bad payload", e);
+        }
+    }
+
+    public boolean alreadyProcessed(String eventId) {
+        return processedEventIds.contains(eventId);
+    }
+
+    public void process(PaymentEvent event) {
+        processedEventIds.add(event.getEventId());
+
+        if ("payment.succeeded".equals(event.getEvent())) {
+            orderService.markPaid(event.getOrderId(), event.getPaymentId());
+            // heavy work: email / invoice → @Async or Kafka/RabbitMQ
+            orderService.sendPaymentEmailAsync(event.getOrderId());
+        }
+        // handle payment.failed, refund.created, etc.
+    }
+
+    private static String hmacSha256Hex(String key, String body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] raw = mac.doFinal(body.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : raw) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
+
+
+public class PaymentEvent {
+    private String eventId;
+    private String event;
+    private String orderId;
+    private String paymentId;
+    private int amount;
+    private String currency;
+    // getters / setters
+}
+
+
+What this example teaches
+
+| Step              | Why it matters                          |
+| ----------------- | --------------------------------------- |
+| Raw body + HMAC   | Proves request really came from provider|
+| eventId store     | Same event retried twice ≠ double charge|
+| Return 200 fast   | Avoid provider timeout + retry storm    |
+| Async email       | Keep webhook handler thin               |
+
+
+Test locally (without public URL)
+
+1) Run Spring Boot on localhost:8080
+2) Simulate provider with Postman/curl:
+
+curl -X POST http://localhost:8080/webhooks/payment \
+  -H "Content-Type: application/json" \
+  -H "X-Signature: <hmac-of-body>" \
+  -d "{\"eventId\":\"evt_1\",\"event\":\"payment.succeeded\",\"orderId\":\"ORD-1001\",\"paymentId\":\"pay_123\",\"amount\":2500,\"currency\":\"USD\"}"
+
+3) For real providers (Stripe), use Stripe CLI / ngrok to expose localhost.
+
+
+Interview tip:
+  Prefer acknowledge fast (200) and process heavy work asynchronously
+  (queue / @Async), so the provider does not time out and spam retries.
+
+
+Security (must mention in interviews)
+
+Anyone who discovers your URL could POST fake events.
+Protect webhooks with:
+
+1) HMAC signature verification
+   - Provider signs body with shared secret
+   - You recompute hash and compare (constant-time compare)
+
+2) HTTPS only
+   - Encrypt data in transit
+
+3) Timestamp / replay protection
+   - Reject old signed requests replayed later
+
+4) Secret token / auth header
+   - Extra shared secret in header (weaker alone than HMAC over body)
+
+5) IP allowlisting (optional)
+   - Only accept requests from provider IP ranges
+
+
+Reliability concerns
+
+1) Retries
+   - Providers retry if your endpoint is down or returns 5xx / timeout
+   - Your handler must tolerate duplicate deliveries
+
+2) Idempotency
+   - Same event may arrive more than once
+   - Store processed eventId and skip duplicates
+
+3) Ordering
+   - Events may arrive out of order
+   - Design handlers to be order-tolerant where possible
+
+4) Failure handling
+   - Invalid signature → 401/403
+   - Business processing failure → log + retry strategy / DLQ
+
+
+Common real-world examples
+
+- Stripe / PayPal → payment succeeded / failed
+- GitHub → push, pull request opened
+- Shopify → order created
+- Twilio → SMS delivered
+- Internal microservices → notify another service of domain events
+
+
+────────────────────────────────────────
+Webhook vs REST API — are they the same?
+
+Technically both often use HTTP + JSON (POST/GET to a URL).
+So transport looks similar. Pattern and purpose are different.
+
+HMAC + secret is NOT the main difference.
+HMAC is just a common security technique for webhooks
+(REST APIs can also use HMAC, API keys, JWT, OAuth…).
+
+| Point            | Normal REST API                         | Webhook                                      |
+| ---------------- | --------------------------------------- | -------------------------------------------- |
+| Who starts call? | YOU call their (or your) API            | THEY call YOUR URL when an event happens     |
+| Direction        | Request → pull data / do action         | Push → event notification                    |
+| When             | When your code decides to call          | When something happens on provider side      |
+| Typical use      | Create order, get user, list products   | “payment.succeeded”, “order.shipped”         |
+| Client           | Your app is client                      | Your app is server (receiver)                |
+| Security         | JWT / OAuth / API key (common)          | HMAC signature on body (very common)         |
+| Extra concerns   | Auth, validation, versioning            | Retries, idempotency, fast 200, public URL   |
+
+Simple memory:
+  REST API  = you ask  (“Give me order status”)
+  Webhook   = they tell you (“Order was paid — here is the event”)
+
+Example:
+  REST:   Your app → GET /payments/pay_123        (you poll / fetch)
+  Webhook: Stripe → POST /webhooks/payment        (they notify you)
+
+Same HTTP? Yes.
+Same idea? No — direction + “who initiates” + event-driven design differ.
+HMAC? Security for webhooks, not what makes it a webhook.
+
+
+Webhook vs API vs Message Queue
+
+| Approach   | Direction        | Best for                              |
+| ---------- | ---------------- | ------------------------------------- |
+| REST API   | You call them    | Request/response queries              |
+| Webhook    | They call you    | Event notifications over HTTP         |
+| Queue/MQ   | Async messaging  | Reliable internal event processing    |
+
+Webhook = HTTP event callback between systems
+Queue   = usually internal async backbone (Kafka/RabbitMQ)
+
+
+Provider side vs consumer side
+
+If YOU send webhooks (you are provider):
+  - Let clients register callback URLs
+  - Sign payloads
+  - Retry with backoff on failure
+  - Deliver event ids for idempotency
+
+If YOU receive webhooks (you are consumer):
+  - Expose secure endpoint
+  - Verify signature
+  - Make processing idempotent
+  - Respond quickly
+
+
+Short Interview Answer
+
+A webhook is an HTTP callback used to push event notifications in real time.
+Instead of polling an API, the provider sends a POST to your URL when something
+happens (payment success, Git push, etc.). In Spring Boot we expose a controller
+endpoint, verify signatures, process idempotently (because of retries), and
+usually acknowledge quickly with 2xx. Webhooks are great for event-driven
+integrations; security and duplicate handling are the key design points.

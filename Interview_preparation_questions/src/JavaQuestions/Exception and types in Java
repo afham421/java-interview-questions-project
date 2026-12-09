@@ -58,11 +58,16 @@ Common unchecked:
 
 3️⃣ Errors
 Serious JVM/system problems. Application code should generally NOT catch them.
+Errors are also unchecked (compiler does not force handling).
 
 Examples:
 - OutOfMemoryError
 - StackOverflowError
-- NoClassDefFoundError   (≠ ClassNotFoundException — good interview distinction)
+- NoClassDefFoundError
+
+Interview distinction:
+- ClassNotFoundException (checked) → class not found while loading by name (e.g. Class.forName)
+- NoClassDefFoundError (Error) → class existed at compile time, missing/broken at runtime
 
 4️⃣ Custom Exceptions
 Checked custom:
@@ -105,6 +110,10 @@ Example:
 void read() throws IOException {          // declaration
     throw new IOException("failed");      // action
 }
+
+Catch order tip:
+Catch specific exceptions before general ones (e.g. FileNotFoundException before IOException),
+or the general catch makes specific ones unreachable (compile error).
 
 📋 Summary Table (corrected)
 

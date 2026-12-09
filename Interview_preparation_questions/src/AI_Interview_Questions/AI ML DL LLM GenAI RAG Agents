@@ -1,0 +1,303 @@
+AI Concepts Map (Interview Notes)
+
+Hierarchy (remember this first):
+
+  Artificial Intelligence (AI)
+        └── Machine Learning (ML)
+              └── Deep Learning (DL)
+                    └── Large Language Models (LLMs)
+                          └── Generative AI (GenAI)
+                                ├── RAG
+                                ├── AI Agents / Agentic AI
+                                └── AI Workflows
+
+One-line memory:
+  AI is the big field → ML learns from data → DL uses neural nets →
+  LLMs are large text models → GenAI creates new content →
+  RAG grounds answers in your data → Agents take actions →
+  Workflows orchestrate steps.
+
+
+────────────────────────────────────────
+1) Artificial Intelligence (AI)
+
+What it is:
+  Broad field of making machines perform tasks that normally need human intelligence:
+  reasoning, perception, language, decision-making, planning.
+
+Examples:
+  - Spam detection
+  - Face recognition
+  - Chatbots
+  - Recommendation systems
+  - Self-driving features
+
+Interview line:
+  “AI is the umbrella. ML/DL/LLM are ways to build AI systems.”
+
+
+────────────────────────────────────────
+2) Machine Learning (ML)
+
+What it is:
+  Subset of AI where systems learn patterns from data instead of only hard-coded rules.
+
+Main types:
+  1. Supervised learning
+     - Labeled data (input → known output)
+     - Examples: fraud detection, price prediction, classification
+
+  2. Unsupervised learning
+     - No labels; find structure
+     - Examples: clustering customers, anomaly grouping
+
+  3. Reinforcement learning
+     - Agent learns by rewards/penalties
+     - Examples: game AI, robotics, some optimization systems
+
+Classic ML examples (non-deep):
+  - Linear/logistic regression
+  - Decision trees / random forest
+  - SVM
+  - K-means
+
+Interview line:
+  “ML = learn from data. Not all ML is deep learning.”
+
+
+────────────────────────────────────────
+3) Deep Learning (DL)
+
+What it is:
+  Subset of ML using multi-layer neural networks that learn features automatically
+  from large data (images, audio, text).
+
+Why “deep”?
+  Many layers (deep neural networks).
+
+Common architectures:
+  - CNN → images/vision
+  - RNN / LSTM → sequences (older NLP)
+  - Transformers → modern NLP / LLMs
+
+Interview line:
+  “DL is ML with neural nets. LLMs are deep learning models for language.”
+
+
+────────────────────────────────────────
+4) Large Language Model (LLM)
+
+What it is:
+  A large deep-learning model (usually Transformer-based) trained on massive text
+  to predict / generate language.
+
+What LLMs are good at:
+  - Answering questions
+  - Summarizing
+  - Writing code / docs
+  - Translation
+  - Reasoning over text (to a degree)
+
+What LLMs are NOT:
+  - Not automatically connected to your private DB
+  - Not guaranteed truthful (can hallucinate)
+  - Not always up to date after training cutoff (unless grounded/tools added)
+
+Examples (category):
+  GPT-family, Claude, Gemini, Llama, Mistral, etc.
+
+Interview line:
+  “An LLM predicts likely next tokens at huge scale, which enables fluent language tasks.”
+
+
+────────────────────────────────────────
+5) Generative AI (GenAI)
+
+What it is:
+  AI that creates new content: text, code, images, audio, video, embeddings, etc.
+
+Relation:
+  GenAI ⊃ many LLM apps (text/code generation)
+  But GenAI is broader than only LLMs (e.g. image generators).
+
+Examples:
+  - ChatGPT writing an email
+  - Copilot generating code
+  - Image generation models
+  - Synthetic data generation
+
+Interview line:
+  “GenAI generates new content. LLMs are the main engine for text GenAI.”
+
+
+────────────────────────────────────────
+6) RAG (Retrieval-Augmented Generation)
+
+Problem RAG solves:
+  Plain LLM may hallucinate or lack your private/company knowledge.
+
+RAG idea:
+  1) Retrieve relevant documents/chunks from your knowledge base
+  2) Put those chunks into the prompt as context
+  3) Ask the LLM to answer using that context
+
+Typical RAG pipeline:
+  User question
+    → embed question
+    → vector search (similar chunks from docs/DB)
+    → build prompt = question + retrieved context
+    → LLM generates answer
+    → (optional) cite sources
+
+Where data lives:
+  - PDFs, Confluence, DB records, tickets, policies
+  - Stored as embeddings in a vector DB (Pinecone, OpenSearch, pgvector, etc.)
+
+Interview line:
+  “RAG grounds the LLM in retrieved enterprise data so answers are fresher and more factual.”
+
+RAG vs Fine-tuning:
+  - RAG → add/update knowledge via documents (usually cheaper/faster to refresh)
+  - Fine-tuning → change model behavior/style/format with training
+  - Often used together
+
+
+────────────────────────────────────────
+7) AI Agent
+
+What it is:
+  A system that uses an LLM (or models) not just to answer, but to decide and act
+  toward a goal using tools.
+
+Agent loop (simple):
+  Goal → Think → Choose tool/action → Observe result → Repeat until done
+
+Tools an agent might use:
+  - Search / RAG retrieval
+  - Call APIs
+  - Run SQL
+  - Send email
+  - Create ticket
+  - Execute code
+
+Example:
+  “Book me a flight under $400”
+  Agent may: search flights → compare → ask confirmation → call booking API
+
+Interview line:
+  “Chatbot replies. Agent plans, uses tools, and takes actions to complete a goal.”
+
+
+────────────────────────────────────────
+8) Agentic AI
+
+What it is:
+  Broader style/architecture where AI systems operate with agency:
+  planning, tool use, memory, multi-step decision making, sometimes multi-agent collaboration.
+
+Difference in practice:
+  - AI Agent = one autonomous actor
+  - Agentic AI = design approach / systems made of one or more agents that can act
+
+Multi-agent example:
+  - Researcher agent gathers info
+  - Coder agent writes code
+  - Reviewer agent checks quality
+  - Orchestrator coordinates them
+
+Interview line:
+  “Agentic AI means AI that can plan and act with tools/memory, not only generate text.”
+
+
+────────────────────────────────────────
+9) AI Workflow
+
+What it is:
+  A defined sequence of AI + software steps to complete a business process.
+  More structured/orchestrated than a free-running agent.
+
+Workflow example (support ticket):
+  1. Classify ticket (LLM)
+  2. Retrieve similar past tickets (RAG)
+  3. Draft reply (LLM)
+  4. Human approval gate
+  5. Send reply (API)
+  6. Log result
+
+Agent vs Workflow:
+  | Point        | AI Agent                         | AI Workflow                          |
+  | ------------ | -------------------------------- | ------------------------------------ |
+  | Control      | More autonomous decisions        | Predefined steps / graph             |
+  | Flexibility  | High                             | More predictable                     |
+  | Risk        | Can take unexpected paths        | Easier to audit/control              |
+  | Best for     | Open-ended goals                 | Repeatable business processes        |
+
+Interview tip:
+  Many production systems are “workflow + limited agent tool-calls”
+  (safe autonomy), not fully free agents.
+
+
+────────────────────────────────────────
+Quick comparison table
+
+| Term        | One-line meaning                                      |
+| ----------- | ----------------------------------------------------- |
+| AI          | Umbrella field for intelligent systems                |
+| ML          | Learn patterns from data                              |
+| DL          | ML with deep neural networks                          |
+| LLM         | Large Transformer model for language                  |
+| GenAI       | AI that generates new content                         |
+| RAG         | Retrieve docs + generate answer with context          |
+| AI Agent    | LLM system that uses tools to achieve goals           |
+| Agentic AI  | Systems designed to plan/act (often multi-step/multi-agent) |
+| AI Workflow | Orchestrated multi-step AI process                    |
+
+
+────────────────────────────────────────
+End-to-end example (ties all terms)
+
+Company wants an internal “Ask HR Policy” assistant:
+
+1. AI goal: answer employee policy questions
+2. ML/DL/LLM: use an LLM (deep learning language model)
+3. GenAI: generates natural-language answers
+4. RAG: retrieves official HR PDFs/policy chunks
+5. AI Workflow:
+   - authenticate user
+   - retrieve policy sections
+   - generate answer with citations
+   - if confidence low → escalate to HR human
+6. Optional Agent:
+   - can also create an HR ticket via API if policy exception is requested
+
+This is GenAI + RAG (+ optional agentic steps), not “just ChatGPT”.
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Difference between AI, ML, DL?
+A: AI is the broad field. ML is learning from data. DL is ML using neural networks.
+
+Q: Is every GenAI an LLM?
+A: No. LLMs are mainly for language. GenAI also includes image/audio/video models.
+
+Q: Why RAG?
+A: To reduce hallucination and use private/up-to-date company knowledge without always fine-tuning.
+
+Q: Agent vs chatbot?
+A: Chatbot mostly converses. Agent can plan, call tools, and complete tasks.
+
+Q: Agent vs workflow?
+A: Agent decides dynamically; workflow follows designed steps with clearer control.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+AI is the broad field. ML learns from data; DL uses neural networks; LLMs are large
+language models built with deep learning. Generative AI creates new content such as
+text or images. RAG improves LLM answers by retrieving relevant documents first.
+An AI agent uses models plus tools to take actions toward a goal; agentic AI refers
+to systems designed around that autonomous planning/acting style. An AI workflow is
+a controlled multi-step process that may include LLMs, RAG, tools, and human checks.

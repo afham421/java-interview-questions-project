@@ -1,0 +1,77 @@
+Skill Check: AI Basics — Practice Q&A
+
+Target: score 80%+ style confidence on foundations.
+
+────────────────────────────────────────
+Q1. What is Artificial Intelligence?
+A: The broad field of building systems that perform tasks needing human-like
+   intelligence (perception, language, decision-making, planning).
+
+Q2. Is Machine Learning the same as AI?
+A: No. ML is a subset of AI. AI can also include rule-based systems, search, etc.
+
+Q3. What is Deep Learning?
+A: A subset of ML that uses multi-layer neural networks to learn features from data.
+
+Q4. Hierarchy of AI / ML / DL?
+A: AI ⊃ ML ⊃ DL
+
+Q5. What is labeled data?
+A: Data where each input has a known correct output/target.
+
+Q6. Supervised vs Unsupervised?
+A: Supervised learns from labeled examples to predict targets.
+   Unsupervised finds structure in unlabeled data.
+
+Q7. Regression vs Classification?
+A: Regression predicts continuous numbers.
+   Classification predicts categories/labels.
+
+Q8. Give one regression example and one classification example.
+A: Regression: house price.
+   Classification: spam detection.
+
+Q9. What is overfitting?
+A: Model memorizes training data and performs poorly on unseen data.
+
+Q10. Why do we use train/test split?
+A: To evaluate generalization on data the model has not seen during training.
+
+Q11. Name two data types used in AI.
+A: Any two: tabular, text, image, audio, video, time-series.
+
+Q12. What is Reinforcement Learning?
+A: Learning by interacting with an environment using rewards/penalties to improve actions.
+
+Q13. Accuracy can be misleading when?
+A: Class imbalance — predicting the majority class always looks accurate but is useless.
+
+Q14. Why is data quality important?
+A: Models learn whatever is in the data; biased/noisy/wrong data produces bad AI.
+
+Q15. Jupyter Notebook is mainly used for?
+A: Interactive experimentation — code + output + notes for ML demos and analysis.
+
+
+────────────────────────────────────────
+Quick memory sheet
+
+AI     = umbrella
+ML     = learn from data
+DL     = neural-net ML
+SL     = labeled prediction (regression/classification)
+UL     = unlabeled structure (clustering/PCA)
+RL     = reward-based action learning
+
+
+────────────────────────────────────────
+Pass checklist
+
+□ I can explain AI vs ML vs DL in 20 seconds
+□ I can define supervised / unsupervised / RL
+□ I know regression vs classification + metrics vibe
+□ I know why train/test split matters
+□ I know overfitting in plain words
+□ I know data quality > fancy algorithm (at foundation stage)
+
+If yes to all → Skill Check ready.

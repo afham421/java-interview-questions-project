@@ -1,65 +1,226 @@
-In Java, the Queue interface provides several methods to work with elements in a First-In-First-Out (FIFO) order. The commonly used methods include:
+Queue in Java (FIFO)
 
-✅ offer(E e)
-Adds an element to the end of the queue.
+Queue is a Collection that usually works in First-In-First-Out order:
+  first element added = first element removed (the "head").
 
-Returns true if the element was added successfully, or false if the queue is full (in bounded queues).
+Interface: java.util.Queue
+Common implementations:
+  - LinkedList     → can be used as Queue
+  - ArrayDeque     → faster queue/deque for most cases (preferred over Stack/LinkedList as queue)
+  - PriorityQueue  → NOT strict FIFO (ordered by priority/comparator)
+  - ConcurrentLinkedQueue / BlockingQueue → concurrent / producer-consumer
 
-java
-Copy
-Edit
+
+────────────────────────────────────────
+Safe methods (prefer these in most code)
+
+1) offer(E e) — insert
+  - Adds element at the tail
+  - Returns true if added
+  - Returns false if it cannot add (e.g. bounded/full queue)
+  - Does NOT throw on capacity failure (unlike add)
+
 Queue<String> queue = new LinkedList<>();
-queue.offer("A"); // returns true
-queue.offer("B");
+queue.offer("A"); // true
+queue.offer("B"); // true
 
 
-✅ poll()
-Retrieves and removes the head of the queue.
+2) poll() — retrieve + remove head
+  - Removes and returns head
+  - Returns null if empty (safe)
+  - Prefer over remove() when empty is possible
 
-Returns null if the queue is empty (safe alternative to remove()).
-
-java
-Copy
-Edit
-String item = queue.poll(); // returns "A" and removes it
+String item = queue.poll(); // "A", removed
 
 
-✅ peek()
-Retrieves but does not remove the head of the queue.
+3) peek() — retrieve head only
+  - Returns head WITHOUT removing
+  - Returns null if empty (safe)
+  - Prefer over element() when empty is possible
 
-Returns null if the queue is empty.
-
-java
-Copy
-Edit
-String head = queue.peek(); // returns "B" but keeps it in the queue
+String head = queue.peek(); // "B", still in queue
 
 
-📌 Comparison Table
-| Method  | Description                       | Removes Element | Returns `null` on empty?   |
-| ------- | --------------------------------- | --------------- | -------------------------- |
-| `offer` | Inserts element                   | No              | ❌ (returns false if fails) |
-| `poll`  | Retrieves and removes head        | ✅               | ✅                          |
-| `peek`  | Retrieves but doesn't remove head | ❌               | ✅                          |
+────────────────────────────────────────
+Exception-throwing twins (interview favorite)
+
+Queue has TWO styles for insert / remove / examine:
+
+| Action              | Returns special value     | Throws exception          |
+| ------------------- | ------------------------- | ------------------------- |
+| Insert              | offer(e) → false if fail  | add(e) → IllegalStateException if full |
+| Remove head         | poll() → null if empty    | remove() → NoSuchElementException if empty |
+| Look at head        | peek() → null if empty    | element() → NoSuchElementException if empty |
+
+Interview tip:
+  Use offer / poll / peek when empty/full is a normal case.
+  Use add / remove / element when empty/full should be treated as a bug.
 
 
-💡 Example:
-java
-Copy
-Edit
+────────────────────────────────────────
+Comparison (offer / poll / peek)
+
+| Method | What it does                    | Removes? | Empty / fail behavior      |
+| ------ | ------------------------------- | -------- | -------------------------- |
+| offer  | Insert at tail                   | No       | false if cannot insert     |
+| poll   | Get + remove head               | Yes      | null if empty              |
+| peek   | Get head only                   | No       | null if empty              |
+
+
+────────────────────────────────────────
+Example
+
 import java.util.*;
 
 public class QueueExample {
     public static void main(String[] args) {
-        Queue<String> queue = new LinkedList<>();
+        Queue<String> queue = new ArrayDeque<>();
 
         queue.offer("One");
         queue.offer("Two");
         queue.offer("Three");
 
-        System.out.println("Peek: " + queue.peek());  // One
-        System.out.println("Poll: " + queue.poll());  // One
-        System.out.println("Poll: " + queue.poll());  // Two
-        System.out.println("Peek: " + queue.peek());  // Three
+        System.out.println(queue.peek()); // One  (still there)
+        System.out.println(queue.poll()); // One  (removed)
+        System.out.println(queue.poll()); // Two  (removed)
+        System.out.println(queue.peek()); // Three
+        System.out.println(queue.poll()); // Three
+        System.out.println(queue.poll()); // null (empty — safe)
+        // queue.remove();                 // would throw NoSuchElementException
     }
 }
+
+
+────────────────────────────────────────
+Quick notes
+
+- FIFO is the default mental model for Queue.
+- PriorityQueue breaks FIFO (smallest/highest priority comes out first).
+- ArrayDeque is often the best general-purpose Queue/Deque implementation.
+- BlockingQueue (ArrayBlockingQueue, LinkedBlockingQueue) adds put/take that can block — used in producer-consumer.
+
+
+────────────────────────────────────────
+PriorityQueue (NOT FIFO)
+
+What it is
+- Queue implementation backed by a binary heap
+- Orders elements by priority, NOT insertion order
+- Head = highest-priority element
+  - Default for numbers/Comparable: natural order → SMALLEST first (min-heap)
+  - Custom Comparator can make it max-heap (largest first)
+
+Implements: Queue
+Package: java.util.PriorityQueue
+
+
+How ordering works
+
+1) Natural order (Comparable)
+   PriorityQueue<Integer> pq = new PriorityQueue<>();
+   pq.offer(5);
+   pq.offer(1);
+   pq.offer(3);
+   pq.poll(); // 1
+   pq.poll(); // 3
+   pq.poll(); // 5
+   // min-heap behavior
+
+2) Custom Comparator (e.g. max-heap)
+   PriorityQueue<Integer> maxHeap =
+           new PriorityQueue<>(Comparator.reverseOrder());
+   maxHeap.offer(5);
+   maxHeap.offer(1);
+   maxHeap.offer(3);
+   maxHeap.poll(); // 5  (largest first)
+
+
+Same Queue methods, different meaning of "head"
+
+  offer(e)  → insert by priority   O(log n)
+  poll()    → remove best priority O(log n)
+  peek()    → look at best         O(1)
+
+Internal structure is a heap, so iteration order is NOT sorted.
+Only repeated poll() gives sorted-by-priority order.
+
+
+Important rules (interview)
+
+- null NOT allowed → NullPointerException
+- Not thread-safe (use PriorityBlockingQueue if needed)
+- Elements must be Comparable OR you must pass a Comparator
+- Not strictly FIFO: equal-priority order is not insertion-guaranteed
+- Unbounded growth (grows array as needed); capacity is initial size hint
+
+
+Queue vs PriorityQueue
+
+| Point            | Queue (ArrayDeque/LinkedList) | PriorityQueue              |
+| ---------------- | ----------------------------- | -------------------------- |
+| Order            | FIFO                          | By priority (heap)         |
+| Head             | Oldest element                | Highest priority element   |
+| Default numbers  | insertion order               | smallest first (min-heap)  |
+| null             | LinkedList allows null        | NOT allowed                |
+| Typical use      | tasks in arrival order        | scheduling, Top-K, Dijkstra|
+
+
+Classic use cases
+
+- Task scheduling (higher priority job first)
+- Top K elements (keep a heap of size K)
+- Dijkstra / best-first algorithms
+- Merge K sorted lists
+- Median finding (two heaps pattern)
+
+
+Example — custom object priority
+
+class Task {
+    String name;
+    int priority; // smaller number = more urgent
+    Task(String name, int priority) {
+        this.name = name;
+        this.priority = priority;
+    }
+}
+
+PriorityQueue<Task> tasks =
+        new PriorityQueue<>(Comparator.comparingInt(t -> t.priority));
+
+tasks.offer(new Task("Email", 3));
+tasks.offer(new Task("Alarm", 1));
+tasks.offer(new Task("Report", 2));
+
+tasks.poll().name; // "Alarm"
+tasks.poll().name; // "Report"
+tasks.poll().name; // "Email"
+
+
+Example — Top 3 largest numbers with min-heap of size 3
+
+int[] nums = {5, 1, 9, 3, 7, 8};
+PriorityQueue<Integer> top3 = new PriorityQueue<>(); // min-heap
+
+for (int n : nums) {
+    top3.offer(n);
+    if (top3.size() > 3) {
+        top3.poll(); // remove smallest among current top candidates
+    }
+}
+// heap contains 7, 8, 9 (order inside heap not sorted)
+
+
+────────────────────────────────────────
+Short Interview Answers
+
+Queue:
+Queue is FIFO: offer at tail, poll/peek at head.
+Prefer offer/poll/peek (null/false) over add/remove/element (exceptions).
+ArrayDeque is a common implementation.
+
+PriorityQueue:
+PriorityQueue is a heap-based Queue ordered by priority, not FIFO.
+By default it is a min-heap (natural order). Use a Comparator for max-heap
+or custom priority. offer/poll are O(log n), peek is O(1). null not allowed;
+not thread-safe.

@@ -1,0 +1,98 @@
+Q: What is Supervised Learning — Classification?
+
+One line:
+Classification predicts a category/label (class) from input features using labeled examples.
+
+────────────────────────────────────────
+🔹 Where classification fits
+
+Supervised Learning
+  ├── Classification → discrete classes
+  └── Regression     → continuous numbers
+
+Examples of classes:
+  - Binary: yes/no, spam/ham, fraud/legit
+  - Multiclass: cat/dog/bird, low/medium/high risk
+
+
+────────────────────────────────────────
+🔹 Examples
+
+- Email spam detection
+- Loan approve / reject
+- Disease present / absent
+- Sentiment: positive / negative / neutral
+- Image object category
+
+
+────────────────────────────────────────
+🔹 Logistic Regression (common starter)
+
+Despite the name “regression”, it is used for classification.
+
+Idea:
+  Model estimates probability that an example belongs to a class (0 to 1).
+  Then apply threshold (often 0.5):
+    p >= 0.5 → class 1
+    p <  0.5 → class 0
+
+
+────────────────────────────────────────
+🔹 Other popular classifiers
+
+- Decision Tree
+- Random Forest
+- Gradient Boosting
+- SVM
+- KNN
+- Neural networks / DL for complex data
+
+
+────────────────────────────────────────
+🔹 Evaluation metrics (classification)
+
+| Metric     | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| Accuracy   | Correct predictions / total                     |
+| Precision  | Of predicted positives, how many are truly positive |
+| Recall     | Of actual positives, how many we caught         |
+| F1-score   | Balance of precision and recall                 |
+| Confusion matrix | TP / FP / TN / FN breakdown                |
+| ROC-AUC    | Ranking quality across thresholds               |
+
+When accuracy lies:
+  Imbalanced data (99% class A) → 99% accuracy by always predicting A is useless.
+  Prefer precision/recall/F1/AUC for rare events (fraud, disease).
+
+
+────────────────────────────────────────
+🔹 Confusion matrix (must know)
+
+Actual Positive, Predicted Positive → True Positive (TP)
+Actual Positive, Predicted Negative → False Negative (FN)
+Actual Negative, Predicted Positive → False Positive (FP)
+Actual Negative, Predicted Negative → True Negative (TN)
+
+Precision = TP / (TP + FP)
+Recall    = TP / (TP + FN)
+
+
+────────────────────────────────────────
+🔹 Classification vs Regression (trap question)
+
+| Point     | Classification              | Regression                 |
+| --------- | --------------------------- | -------------------------- |
+| Output    | Class / label               | Number                     |
+| Example   | Spam or not                 | Price = 250000             |
+| Metrics   | Accuracy, F1, AUC           | MAE, MSE, RMSE, R²         |
+| Model ex. | Logistic regression, RF     | Linear regression, RF      |
+
+Same algorithm family can sometimes do both (e.g. trees), but task type differs.
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Classification is supervised learning for categorical targets. The model learns
+from labeled examples and predicts a class, often with probabilities. For imbalanced
+problems, precision/recall/F1 matter more than raw accuracy.”

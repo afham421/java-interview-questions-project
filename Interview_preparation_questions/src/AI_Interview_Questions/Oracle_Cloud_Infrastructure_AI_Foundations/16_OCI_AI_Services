@@ -1,0 +1,154 @@
+OCI AI Services (OCI AI Foundations — Module 8)
+
+Skill Check: OCI AI Services — Not Attempted yet (pass ≥ 80%)
+Exam weight: often the largest single slice (~20%).
+
+These are pretrained, API-first services — you send data, get AI results,
+without training your own deep model.
+
+────────────────────────────────────────
+🔹 OCI Language
+
+What: Natural Language Processing on text.
+
+Common capabilities (know the category, not every API name):
+  - Sentiment analysis
+  - Named entity recognition (NER)
+  - Key phrase extraction
+  - Language detection
+  - Text classification / PII detection (as offered)
+  - Translation-related features live here (there is no separate “Translator” service)
+
+Use cases:
+  - Support ticket triage
+  - Review sentiment dashboards
+  - Extract companies/people/places from documents
+
+Demo takeaway:
+  Paste/upload text → call Language → structured insights (sentiment, entities, …).
+
+
+────────────────────────────────────────
+🔹 OCI Speech
+
+What: Speech / audio AI services.
+
+Typical capabilities:
+  - Speech-to-text (transcription)
+  - Related speech features depending on service options (punctuation, timestamps, etc.)
+
+Use cases:
+  - Call-center transcription
+  - Meeting notes
+  - Voice commands → text for downstream Language/LLM
+
+Demo takeaway:
+  Audio in → transcript out → optionally feed text to Language or GenAI.
+
+
+────────────────────────────────────────
+🔹 OCI Vision
+
+What: Computer vision on images (and related visual analysis).
+
+Typical capabilities:
+  - Image classification
+  - Object detection
+  - Face/text-in-image style detections (as provided)
+  - Document/image analysis helpers overlapping business apps
+
+Use cases:
+  - Defect detection
+  - Content moderation
+  - Shelf / inventory visual checks
+  - Find text regions in images before OCR pipelines
+
+Oracle Database 23ai / AI tip from skill checks:
+  VECTOR type is used for comparing document/image embeddings (semantic similarity),
+  often alongside vision/embedding workflows — not String/Boolean.
+
+
+────────────────────────────────────────
+🔹 OCI Document Understanding
+
+What: Understand business documents (PDFs, invoices, receipts, forms).
+
+Typical capabilities:
+  - OCR / text extraction
+  - Document classification
+  - Key-value / table extraction
+  - Structured field extraction for automation
+
+Use cases:
+  - Invoice processing
+  - KYC / forms intake
+  - Contract metadata extraction
+  - Feed extracted text into Language / RAG / workflow
+
+Demo takeaway:
+  Upload document → extract text/fields → use in apps or agents.
+
+
+────────────────────────────────────────
+🔹 Side-by-side (memorize this)
+
+| Service                 | Input           | Output idea                    |
+| ----------------------- | --------------- | ------------------------------ |
+| Language                | Text            | Sentiment, entities, phrases   |
+| Speech                  | Audio           | Transcript / speech insights   |
+| Vision                  | Images          | Labels, objects, visual cues   |
+| Document Understanding  | Docs (PDF, …)   | Text + structure + fields      |
+
+NOT an OCI AI service name on the exam list:
+  ❌ Translator (use Language)
+  ❌ Random made-up names
+
+
+────────────────────────────────────────
+🔹 How these fit with GenAI / Agents
+
+```text
+Speech → transcript ─┐
+Vision → labels/text ─┼→ Language cleanup / extraction → RAG / Agent → answer or action
+Docs  → fields/text ─┘
+```
+
+Prebuilt services = perception layer.
+GenAI/Agents = reasoning + generation + tools.
+Vector Search / DB = enterprise knowledge grounding.
+
+
+────────────────────────────────────────
+🔹 Integration basics (foundations level)
+
+- Call via OCI APIs / SDKs
+- Authenticate with OCI IAM / credentials
+- Respect data privacy (don’t send regulated data without controls)
+- Combine services in pipelines (Speech → Language → ticket system)
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+OCI AI Services are pretrained APIs: Language (text NLP), Speech (audio→text),
+Vision (images), and Document Understanding (OCR + structure). They let apps
+add AI quickly; GenAI/RAG/agents sit on top for reasoning over enterprise data.
+
+
+────────────────────────────────────────
+Practice Qs (like your skill checks)
+
+Q: Which is NOT an OCI AI service?
+A: Translator (Language / Vision / Speech are).
+
+Q: Which service extracts fields from invoices?
+A: Document Understanding.
+
+Q: Call audio to text?
+A: Speech.
+
+Q: Sentiment of customer review text?
+A: Language.
+
+Q: Detect objects in a warehouse photo?
+A: Vision.

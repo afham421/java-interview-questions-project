@@ -1,0 +1,135 @@
+Database Security, Availability & Monitoring (DBA)
+
+JD responsibilities:
+  Ensure performance, security and availability of databases.
+  Provide technical assistance to development team as needed.
+
+
+────────────────────────────────────────
+1) Availability
+
+Availability = database is up and usable when the business needs it.
+
+Techniques:
+  - Replication + tested failover
+  - Clustering / HA groups (product-specific)
+  - Health checks and automated alerts
+  - Maintenance windows planned with stakeholders
+  - Capacity planning (disk, connections, growth)
+  - Avoid single points of failure (one server, one AZ, one backup copy)
+
+Related metrics:
+  - Uptime / SLO
+  - RTO (how fast recover)
+  - RPO (how much data loss acceptable)
+
+Related files:
+  → Database Replication and Clustering
+  → Backup and Restore
+
+
+────────────────────────────────────────
+2) Security (DBA essentials)
+
+A) Access control
+  - Least privilege accounts (app user ≠ DBA user)
+  - Role-based grants; revoke unused privileges
+  - No shared “root” for applications
+  - Separate accounts for ETL, reporting, admin
+
+B) Authentication & network
+  - Strong passwords / IAM integration where available
+  - TLS for client ↔ DB and replication channels
+  - Firewall / private networks; bind DB to private IPs
+  - Restrict admin ports
+
+C) Data protection
+  - Encrypt at rest (TDE / volume encryption) when required
+  - Encrypt backups
+  - Mask/tokenizeize sensitive data in non-prod
+  - Audit logs for privileged actions
+
+D) Hardening
+  - Remove unused accounts/features
+  - Patch DB engines on a schedule
+  - Disable dangerous remote root patterns
+  - Review open grants periodically
+
+Interview tip: security is continuous process, not one config checkbox.
+
+
+────────────────────────────────────────
+3) Monitoring
+
+What to monitor daily:
+  - Instance up / down
+  - CPU, RAM, disk free space, IO latency
+  - Slow queries / top wait events
+  - Lock waits & deadlocks
+  - Replication lag / cluster member health
+  - Backup success/failure & age of last good backup
+  - Failed logins / privilege errors
+  - Connection pool saturation
+  - Autogrowth / tablespace fullness (Oracle/SQL Server)
+
+Alerting principle:
+  Alert on symptoms that need action; avoid noisy alerts nobody trusts.
+
+
+────────────────────────────────────────
+4) Supporting the development team
+
+Practical DBA help:
+  - Review schema designs & indexes before go-live
+  - Help write/optimize complex SQL
+  - Advise on transactions, isolation, locking
+  - Provide safe migration plans (expand/contract patterns)
+  - Create read-only reporting users / views
+  - Explain production constraints (no long locks at peak)
+  - Assist with connection pool and timeout settings
+
+Good answer phrasing:
+  “I partner with developers early so performance and integrity issues
+   are designed out, not firefighted in production.”
+
+
+────────────────────────────────────────
+5) Day-in-the-life DBA checklist (interview story)
+
+Morning:
+  Check overnight jobs, backups, alerts, disk, replication lag
+During day:
+  Ticket support, query tuning, change reviews, grants
+Planned work:
+  Patching, capacity, index maintenance, DR drills
+Incidents:
+  Triage → stabilize availability → root cause → postmortem
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: How do you ensure database security?
+A: Least privilege, encrypted connections/backups, network isolation,
+   patching, auditing, and masked non-prod data.
+
+Q: How do you ensure availability?
+A: HA topology (replication/cluster), monitoring/alerting, tested failover
+   and restores, capacity planning, controlled change management.
+
+Q: Production is slow — first steps?
+A: Confirm scope (one query vs whole instance), check recent changes,
+   look at load/locks/slow SQL, protect availability first, then tune.
+
+Q: How do you help developers?
+A: Schema/index reviews, EXPLAIN sessions, safe migration advice,
+   and clear standards for transactions and SQL.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+A DBA keeps databases secure, available, and observable: least-privilege access,
+encryption and patching for security; replication/HA and tested backups for
+availability; continuous monitoring of performance, lag, space, and jobs.
+We also guide developers on schema, SQL, and safe changes so production stays stable.

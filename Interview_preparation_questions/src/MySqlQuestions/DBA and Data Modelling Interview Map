@@ -1,0 +1,74 @@
+DBA & Data Modelling — Interview Map (from job JD)
+
+Use this as a study index for:
+  - Data modelling / data management / warehousing roles
+  - Deputy Assistant Director (Database Administrator) style interviews
+
+
+────────────────────────────────────────
+Professional experience themes
+
+| JD topic                              | Study file                                      |
+| ------------------------------------- | ----------------------------------------------- |
+| Conceptual / logical / physical model | Data Modelling Conceptual Logical Physical      |
+| Relational DB + SQL + structures      | Keys in SQL, Joins, Indexing in SQL, SQL DB2    |
+| Data warehousing                      | Data Warehousing                                |
+| ETL / data integration                | ETL Processes and Data Integration              |
+| Analyze requirements → models         | Data Modelling Conceptual Logical Physical      |
+| Modelling tools / documentation       | Data Modelling + Data Quality Integrity and Governance |
+| Quality, integrity, normalization     | Normalization_Denormalization; Data Quality Integrity and Governance |
+| Inconsistencies & improvements        | Data Quality Integrity and Governance           |
+| Governance / metadata / standards     | Data Quality Integrity and Governance           |
+
+
+────────────────────────────────────────
+DBA responsibilities map
+
+| JD responsibility                          | Study file                                   |
+| ------------------------------------------ | -------------------------------------------- |
+| Performance, security, availability        | Database Security Availability Monitoring; Database Performance Optimization |
+| Design/maintain efficient structures       | Data Modelling; Normalization_Denormalization; Indexing in SQL |
+| Optimize complex SQL / reporting           | EXPLAIN keyword in MySQL; Database Performance Optimization; what is CTEs |
+| ETL between platforms                      | ETL Processes and Data Integration; Oracle SQL Server MySQL Teradata |
+| Backup and restore                         | Backup and Restore                           |
+| Help development team                      | Database Security Availability Monitoring    |
+| Clustering & replication                   | Database Replication and Clustering          |
+| Oracle / Teradata / SQL Server / MySQL     | Oracle SQL Server MySQL Teradata             |
+| ACID / transactions                        | ACID in Databases; Transaction               |
+
+
+────────────────────────────────────────
+Strong 60-second pitch (customize with your experience)
+
+“I design data from conceptual to physical models, keep OLTP normalized for
+integrity, and use warehouse/star patterns for analytics. As a DBA I focus on
+availability (replication/HA), security (least privilege), backups with tested
+restores, and performance via EXPLAIN/indexing/monitoring. I build ETL for
+integration and cross-platform moves, and partner with developers on schema
+and SQL so production stays stable.”
+
+
+────────────────────────────────────────
+Suggested drill order (1–2 days)
+
+1. Data Modelling Conceptual Logical Physical
+2. Normalization_Denormalization
+3. Data Warehousing + ETL Processes and Data Integration
+4. Database Replication and Clustering
+5. Backup and Restore
+6. Database Performance Optimization + EXPLAIN + Indexing
+7. Data Quality Integrity and Governance
+8. Database Security Availability Monitoring
+9. Oracle SQL Server MySQL Teradata
+10. Practice writing SQL: joins, aggregates, CTEs, window ideas, EXPLAIN stories
+
+
+────────────────────────────────────────
+✅ Remember
+
+Interviewers care that you can:
+  - model data correctly
+  - protect integrity and quality
+  - keep DB available/secure
+  - tune and explain SQL
+  - move/integrate data safely with ETL

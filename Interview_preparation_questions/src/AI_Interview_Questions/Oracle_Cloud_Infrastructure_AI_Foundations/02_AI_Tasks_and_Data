@@ -1,0 +1,122 @@
+Q: What kinds of tasks and data does AI work with?
+
+One line:
+AI tasks = what the system should do. Data = the fuel (and usually the bottleneck).
+
+────────────────────────────────────────
+🔹 Common AI task types
+
+1) Classification
+   Predict a category/label
+   Examples: spam vs not spam, fraud vs legit, disease vs healthy
+
+2) Regression
+   Predict a continuous number
+   Examples: house price, temperature, demand forecast
+
+3) Clustering / grouping
+   Find natural groups without labels
+   Examples: customer segments
+
+4) Ranking / recommendation
+   Order items by relevance
+   Examples: Netflix, Amazon suggestions
+
+5) Generation
+   Create new content
+   Examples: text, code, images, audio
+
+6) Detection / recognition
+   Find objects/events in data
+   Examples: face detection, anomaly detection
+
+7) Sequence / time-series tasks
+   Predict next values or label sequences
+   Examples: stock trends, speech, next-word prediction
+
+
+────────────────────────────────────────
+🔹 Data types AI commonly uses
+
+| Data type     | Examples                         | Typical use              |
+| ------------- | -------------------------------- | ------------------------ |
+| Tabular       | CSV rows, DB tables              | Classic ML               |
+| Text          | emails, chats, docs              | NLP / LLMs               |
+| Image         | photos, X-rays                   | Computer vision          |
+| Audio         | speech, sound clips              | Speech recognition       |
+| Video         | frames over time                 | Detection / tracking     |
+| Time-series   | sensor logs, metrics             | Forecasting              |
+| Graph         | social/network links             | Recommendations, fraud   |
+
+
+────────────────────────────────────────
+🔹 Labeled vs Unlabeled data
+
+Labeled data:
+  Input + correct answer (ground truth)
+  Example: email + “spam/ham”
+  Needed for supervised learning
+
+Unlabeled data:
+  Only inputs, no answers
+  Example: raw customer purchase history
+  Used in unsupervised learning / pretraining
+
+
+────────────────────────────────────────
+🔹 Why data quality matters (interview favorite)
+
+Bad data → bad AI, even with fancy models.
+
+Watch for:
+  - Missing values
+  - Duplicates
+  - Wrong labels
+  - Bias (unrepresentative samples)
+  - Leakage (future info accidentally in training)
+  - Imbalanced classes (99% normal, 1% fraud)
+
+Rule:
+  “Garbage in, garbage out.”
+
+
+────────────────────────────────────────
+🔹 Features and labels (basic ML vocabulary)
+
+Feature (X):
+  Input attributes used to predict
+  Example: age, income, square_feet
+
+Label / Target (y):
+  What we want to predict
+  Example: price, approved/rejected
+
+Training set:
+  Data used to learn patterns
+
+Test / validation set:
+  Held-out data to check generalization
+
+
+────────────────────────────────────────
+🔹 Demo: AI (what a demo usually shows)
+
+Typical demo flow:
+  1. Load dataset
+  2. Clean / inspect data
+  3. Train a simple model
+  4. Make predictions
+  5. Measure accuracy / error
+  6. Interpret result
+
+Point of demo:
+  AI is a pipeline around data + model + evaluation — not magic.
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“AI tasks include classification, regression, clustering, recommendation, and
+generation. Data can be tabular, text, image, audio, or time-series. Supervised
+tasks need labeled data; unsupervised tasks work with unlabeled structure.
+Data quality usually matters more than model choice at the start.”

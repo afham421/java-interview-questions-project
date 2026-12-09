@@ -1,0 +1,124 @@
+Database Performance Optimization (DBA view)
+
+JD focus: monitoring & optimizing databases; efficient storage & retrieval;
+create and optimize complex SQL for analysis/reporting.
+
+
+────────────────────────────────────────
+Performance workflow (say this in interviews)
+
+1) Measure first (don’t guess)
+2) Find bottleneck (CPU, IO, locks, network, bad plan)
+3) Fix highest impact cause
+4) Re-measure and document
+
+
+────────────────────────────────────────
+Layers to optimize
+
+A) SQL / query layer
+   - Rewrite inefficient queries
+   - Avoid SELECT * on wide tables
+   - Fix N+1 patterns from apps
+   - Use proper JOINs; watch DISTINCT/ORDER BY/GROUP BY cost
+   - Pagination: prefer keyset/cursor over huge OFFSET on big tables
+
+B) Indexing
+   - Indexes for selective WHERE / JOIN / ORDER BY
+   - Composite index column order (leftmost prefix)
+   - Covering indexes when helpful
+   - Drop unused / duplicate indexes (hurt writes)
+   - See → Indexing in SQL, EXPLAIN keyword in MySQL
+
+C) Schema / model
+   - Right data types (don’t use oversized VARCHAR/TEXT blindly)
+   - Normalize OLTP; selective denormalize for hot read paths
+   - Partition large tables by date/range when pruning helps
+   - Archive/purge old data
+
+D) Server / config / hardware
+   - Buffer pool / cache sized for working set (InnoDB buffer pool)
+   - Connection pooling (HikariCP etc.) — avoid connection storms
+   - Disk: SSD, separate logs/data if needed
+   - Monitor slow query log, wait events, lock waits
+
+E) Architecture
+   - Read replicas for reporting
+   - Cache (Redis) for hot keys
+   - Move analytics off OLTP to warehouse
+
+
+────────────────────────────────────────
+Using EXPLAIN (must-do)
+
+EXPLAIN / EXPLAIN ANALYZE shows access path:
+  - type ALL = full scan (often bad on large tables)
+  - key = which index used
+  - rows = estimated rows examined
+  - Extra: Using filesort / Using temporary = often expensive
+
+Goal: reduce examined rows; use indexes; avoid unnecessary temp/sort work.
+
+
+────────────────────────────────────────
+Common slow-query causes
+
+| Symptom                     | Likely cause                         | Typical fix                      |
+| --------------------------- | ------------------------------------ | -------------------------------- |
+| High rows examined          | Missing/wrong index                  | Add/fix index, rewrite WHERE   |
+| Lock waits / timeouts       | Long txns, hot rows                  | Shorter txns, better indexes     |
+| Spike after deploy          | New query / missing index            | EXPLAIN + migrate indexes        |
+| Reporting kills OLTP        | Heavy aggregates on primary          | Replica / warehouse / materialize|
+| Growing table, same query   | Full scans / large OFFSET            | Partition, archive, keyset page  |
+
+
+────────────────────────────────────────
+Monitoring (what DBAs watch)
+
+- Slow query log / top SQL by time
+- CPU, memory, disk latency / IOPS
+- Buffer pool hit ratio
+- Replication lag
+- Lock waits / deadlocks
+- Connections in use vs max
+- Backup job duration (can contend for IO)
+- Table/index size growth
+
+Tools examples: PERFORMANCE_SCHEMA, sys schema, Enterprise Monitor,
+Oracle AWR/ASH, SQL Server DMVs, Prometheus exporters + Grafana.
+
+
+────────────────────────────────────────
+Optimization vs correctness
+
+Never “optimize” by removing needed constraints/transactions without analysis.
+Integrity bugs are worse than a slightly slower correct query.
+
+Also: measure with realistic data volumes; tiny test DBs hide bad plans.
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: How do you optimize a slow query?
+A: Capture the SQL, run EXPLAIN, check indexes and predicates, rewrite if needed,
+   test on realistic data, then monitor after deploy.
+
+Q: When is denormalization OK?
+A: Read-heavy paths / warehouses where join cost dominates and update anomalies
+   are controlled (ETL-owned data).
+
+Q: How do you optimize for reporting without hurting OLTP?
+A: Replicas, warehouse/ETL, materialized summaries, off-peak schedules.
+
+Q: Indexes always help?
+A: No — they speed reads but slow writes and use space; unused indexes hurt.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Start with measurement: slow logs and EXPLAIN. Fix queries and indexes first,
+then schema (partition/archive), then server resources and architecture
+(replicas, cache, warehouse). Monitor continuously. Good optimization reduces
+work per query while preserving data integrity and availability.

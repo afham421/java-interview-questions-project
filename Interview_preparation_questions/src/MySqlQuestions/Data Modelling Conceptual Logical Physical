@@ -1,0 +1,132 @@
+Data Modelling — Conceptual, Logical, Physical
+
+Data modelling = designing how data is structured, related, and stored
+so business rules are clear and the database stays consistent & efficient.
+
+Interview tip: always explain the 3 layers — Conceptual → Logical → Physical.
+
+
+────────────────────────────────────────
+1) Conceptual Data Model (business view)
+
+What it is:
+  High-level model of business entities and relationships.
+  Technology-independent (no tables, indexes, or DB vendor yet).
+
+Focus:
+  - What entities exist? (Customer, Order, Product, Payment)
+  - How do they relate? (Customer places Order)
+  - Key business rules (one order belongs to one customer)
+
+Typical deliverable:
+  ER diagram with entities + relationships (no column types yet)
+
+Who uses it:
+  Business analysts, architects, stakeholders
+
+Interview one-liner:
+  Conceptual model answers “what data do we care about?” not “how we store it.”
+
+
+────────────────────────────────────────
+2) Logical Data Model (structure without vendor details)
+
+What it is:
+  Detailed structure: entities → attributes, keys, relationships, normalization.
+  Still mostly DBMS-independent (no MySQL vs Oracle specifics).
+
+Focus:
+  - Attributes / columns and data meaning
+  - Primary keys, foreign keys, candidate keys
+  - Cardinality (1:1, 1:N, M:N)
+  - Normalization (usually aim for 3NF for OLTP)
+  - Constraints (unique, not null, check — as business rules)
+
+Example ideas:
+  Customer(customer_id PK, email UNIQUE, name, ...)
+  Order(order_id PK, customer_id FK → Customer, order_date, ...)
+
+Interview one-liner:
+  Logical model answers “how is data organized and related?” still independent of storage engine.
+
+
+────────────────────────────────────────
+3) Physical Data Model (implementation on a real DB)
+
+What it is:
+  Actual database design for a specific RDBMS (MySQL, Oracle, SQL Server, etc.).
+
+Focus:
+  - Exact table/column types (VARCHAR(100), NUMBER(10,2), DATETIME)
+  - Indexes, clustered vs secondary
+  - Partitioning, tablespaces (Oracle/DB2), filegroups (SQL Server)
+  - Constraints as implemented in that DB
+  - Views, sequences, stored procedures if needed
+  - Performance, storage, security choices
+
+CREATE TABLE example (MySQL-ish):
+
+  CREATE TABLE orders (
+    order_id     BIGINT PRIMARY KEY AUTO_INCREMENT,
+    customer_id  BIGINT NOT NULL,
+    order_date   DATETIME NOT NULL,
+    status       VARCHAR(20) NOT NULL,
+    CONSTRAINT fk_orders_customer
+      FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    INDEX idx_orders_customer_date (customer_id, order_date)
+  );
+
+Interview one-liner:
+  Physical model answers “how do we store and retrieve it efficiently on this database?”
+
+
+────────────────────────────────────────
+Quick comparison
+
+| Layer      | Audience              | Detail level              | DB-specific? |
+| ---------- | --------------------- | ------------------------- | ------------ |
+| Conceptual | Business / BA         | Entities + relationships  | No           |
+| Logical    | Data architects / BA  | Keys, attrs, normalization | Mostly no    |
+| Physical   | DBAs / developers     | Types, indexes, storage   | Yes          |
+
+
+────────────────────────────────────────
+How you translate requirements → model (interview story)
+
+1. Gather business requirements (entities, rules, reports needed)
+2. Build conceptual ER (agree with stakeholders)
+3. Refine to logical (attributes, keys, normalize)
+4. Design physical (types, indexes, partitions for target DB)
+5. Document (data dictionary / metadata)
+6. Review for quality, integrity, performance
+7. Maintain model as requirements change (versioned like code)
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Difference between logical and physical model?
+A: Logical = structure & relationships without vendor storage details.
+   Physical = real tables, types, indexes, and DB-specific optimizations.
+
+Q: Why maintain all three layers?
+A: Conceptual keeps business alignment; logical keeps integrity design clear;
+   physical lets DBAs tune performance without losing the business meaning.
+
+Q: When would you denormalize in physical design?
+A: Read-heavy reporting / warehouse workloads where fewer joins beat strict 3NF.
+   (See → Normalization_Denormalization)
+
+Q: Tools you may mention?
+A: ERwin, PowerDesigner, Lucidchart/draw.io, MySQL Workbench, Azure Data Studio,
+   Oracle SQL Developer Data Modeler — any modelling / ER tool + documentation.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Conceptual model captures business entities and relationships.
+Logical model adds attributes, keys, and normalization without locking to a vendor.
+Physical model implements that design on a real RDBMS with types, indexes,
+constraints, and storage/performance choices. Good DBAs move requirements through
+all three layers and keep documentation updated as the system evolves.

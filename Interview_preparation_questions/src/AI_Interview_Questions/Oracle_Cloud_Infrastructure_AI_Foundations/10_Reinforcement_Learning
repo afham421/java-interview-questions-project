@@ -1,0 +1,107 @@
+Q: What is Reinforcement Learning (RL)?
+
+One line:
+RL is learning by trial and error — an agent takes actions in an environment and improves using rewards and penalties.
+
+────────────────────────────────────────
+🔹 Core loop
+
+Agent observes state
+  → chooses action
+  → environment responds with new state + reward
+  → agent updates policy
+  → repeat
+
+Goal:
+  Maximize total (long-term) reward, not only immediate reward.
+
+
+────────────────────────────────────────
+🔹 Key terms (must know)
+
+| Term        | Meaning                                              |
+| ----------- | ---------------------------------------------------- |
+| Agent       | Learner / decision maker                             |
+| Environment | World the agent interacts with                       |
+| State       | Current situation / observation                      |
+| Action      | What agent can do                                    |
+| Reward      | Feedback signal (+/-)                                |
+| Policy      | Strategy: state → action                             |
+| Episode     | One full run until terminal state                    |
+
+
+────────────────────────────────────────
+🔹 Simple analogy
+
+Teaching a dog tricks:
+  - Action: sit / jump
+  - Reward: treat / no treat
+  - Dog learns which actions get more treats
+
+Same idea for machines, with numeric rewards.
+
+
+────────────────────────────────────────
+🔹 Examples
+
+- Game AI (chess, Go, Atari)
+- Robot walking / grasping
+- Recommendation systems with delayed feedback
+- Ad bidding / dynamic pricing experiments
+- Some resource scheduling / optimization systems
+
+
+────────────────────────────────────────
+🔹 How RL differs from supervised learning
+
+| Point        | Supervised                         | Reinforcement Learning              |
+| ------------ | ---------------------------------- | ----------------------------------- |
+| Feedback     | Correct label each example         | Reward signal after actions         |
+| Data style   | Fixed dataset                      | Interaction / experience            |
+| Goal         | Predict label/value                | Learn best action policy            |
+| Mistake cost | Usually offline metric             | Can be real (robot falls, lose game)|
+
+
+────────────────────────────────────────
+🔹 Exploration vs Exploitation
+
+Exploration:
+  Try new actions to learn more
+
+Exploitation:
+  Use currently best-known action for reward
+
+Good RL balances both.
+Too much exploitation → stuck in suboptimal behavior.
+Too much exploration → slow / unstable learning.
+
+
+────────────────────────────────────────
+🔹 Tiny example
+
+Grid world:
+  Agent must reach goal cell.
+  Move into goal → +10
+  Hit obstacle → -5
+  Each step → -1 (encourage shorter path)
+
+Agent learns a policy that reaches goal with fewer penalties.
+
+
+────────────────────────────────────────
+🔹 Interview tip
+
+RL is powerful but often harder to apply than supervised ML:
+  - reward design is tricky
+  - needs many interactions
+  - unstable / expensive training in complex settings
+
+Many business problems start with supervised/unsupervised first.
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Reinforcement learning trains an agent to act in an environment by maximizing
+reward over time. It learns a policy through trial and error, balancing exploration
+and exploitation. It’s used in games, robotics, and sequential decision problems.”

@@ -1,0 +1,122 @@
+Deep Learning Foundations (OCI AI Foundations — Module 4)
+
+Skill Check: DL Basics (pass ≥ 80%)
+
+────────────────────────────────────────
+🔹 What is Deep Learning?
+
+Subset of ML using multi-layer neural networks that learn features automatically
+from data (especially images, speech, text).
+
+Why “deep”?
+  Many hidden layers → model can learn hierarchical features
+  (edges → shapes → objects, or words → phrases → meaning).
+
+Key pieces of a neural net:
+  - Neurons / units
+  - Weights + biases (learned parameters)
+  - Activation functions (ReLU, sigmoid, softmax, …)
+  - Loss function (how wrong predictions are)
+  - Optimizer (e.g. SGD, Adam) updates weights via backpropagation
+
+
+────────────────────────────────────────
+🔹 Multilayer Perceptron (MLP)
+
+Feed-forward network: input → hidden layer(s) → output
+Demo focus: classification with MLP (tabular / simple feature vectors).
+
+Typical flow:
+  1) Prepare features + labels
+  2) Build MLP (Dense layers)
+  3) Train (forward pass → loss → backprop)
+  4) Evaluate accuracy / confusion matrix
+  5) Predict on new data
+
+Interview line:
+  “MLP is a basic deep model of stacked dense layers; good starting point,
+   but images/sequences usually need CNN / sequence models / Transformers.”
+
+
+────────────────────────────────────────
+🔹 CNN — Convolutional Neural Networks
+
+Best for: images / spatial data (also used in some text/vision pipelines).
+
+Core ideas:
+  - Convolution filters detect local patterns (edges, textures)
+  - Pooling reduces spatial size / keeps important signals
+  - Stacked conv layers learn richer features
+  - Final dense/softmax layer → class labels
+
+Why CNN over plain MLP for images?
+  - Fewer parameters (weight sharing)
+  - Respects local spatial structure
+  - Translation-tolerant feature detection
+
+OCI exam tip:
+  Vision tasks (OCI Vision) are powered by deep vision models (CNN-family ideas).
+
+
+────────────────────────────────────────
+🔹 Sequence Models — RNN & LSTM
+
+Best for: ordered data (time series, older NLP, speech sequences).
+
+RNN (Recurrent Neural Network):
+  - Hidden state carries info from previous steps
+  - Problem: vanishing/exploding gradients on long sequences
+
+LSTM (Long Short-Term Memory):
+  - Gates (input / forget / output) control memory
+  - Better at long-range dependencies than vanilla RNN
+
+Modern note (for GenAI module):
+  Transformers largely replaced RNN/LSTM for large language tasks,
+  but sequence-model concepts still appear in the foundations exam.
+
+
+────────────────────────────────────────
+🔹 Training basics (common across DL)
+
+| Concept        | Meaning                                      |
+| -------------- | -------------------------------------------- |
+| Epoch          | One full pass over training data             |
+| Batch          | Subset of samples per weight update          |
+| Overfitting    | Memorizes train data; poor on new data       |
+| Regularization | Dropout, weight decay, early stopping, …     |
+| GPU            | Speeds matrix ops for training/inference     |
+
+Needs vs classical ML:
+  - Usually more data
+  - More compute (GPUs / OCI Superclusters for large jobs)
+  - Harder to interpret than simple trees/linear models
+
+
+────────────────────────────────────────
+🔹 Architecture cheat-sheet
+
+| Model   | Data shape        | Strength                     |
+| ------- | ----------------- | ---------------------------- |
+| MLP     | Feature vectors   | Simple classification/regression |
+| CNN     | Images / grids    | Vision                       |
+| RNN/LSTM| Sequences         | Time/order-dependent signals |
+| Transformer | Tokens/sequences | Modern NLP / LLMs         |
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+Deep learning uses multi-layer neural nets that learn features automatically.
+CNNs suit images; RNN/LSTM suit sequences; MLPs are basic dense networks.
+Training minimizes loss with backpropagation; large models need lots of data
+and GPU compute — which OCI provides via AI infrastructure / Superclusters.
+
+
+────────────────────────────────────────
+Quick skill-check traps
+
+1) All DL is ML, but not all ML is DL.
+2) CNN ≠ best default for every problem (tabular often classical ML).
+3) LSTM improves long sequences vs vanilla RNN; Transformers dominate modern NLP.
+4) More layers ≠ always better (overfitting / cost).

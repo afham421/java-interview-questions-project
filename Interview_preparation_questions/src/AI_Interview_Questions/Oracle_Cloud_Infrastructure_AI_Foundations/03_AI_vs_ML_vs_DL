@@ -1,0 +1,97 @@
+Q: Difference between AI, ML, and DL?
+
+One line:
+AI is the umbrella → ML learns from data → DL is ML with deep neural networks.
+
+────────────────────────────────────────
+🔹 Hierarchy
+
+  Artificial Intelligence (AI)
+        └── Machine Learning (ML)
+              └── Deep Learning (DL)
+
+All DL is ML.
+All ML is AI.
+But not all AI is ML, and not all ML is DL.
+
+
+────────────────────────────────────────
+🔹 Definitions
+
+AI (Artificial Intelligence)
+  Broad goal: machines that act intelligently
+  Can include rules, search, planning, ML, robotics, etc.
+
+ML (Machine Learning)
+  Subset of AI
+  Systems learn patterns from data instead of only hard-coded rules
+
+DL (Deep Learning)
+  Subset of ML
+  Uses multi-layer neural networks that learn features automatically
+  Especially strong on images, speech, text at scale
+
+
+────────────────────────────────────────
+🔹 Comparison table
+
+| Point              | AI                         | ML                              | DL                                |
+| ------------------ | -------------------------- | ------------------------------- | --------------------------------- |
+| Scope              | Broadest                   | Subset of AI                    | Subset of ML                      |
+| How it works       | Rules / search / learning  | Learns from data                | Learns via deep neural nets       |
+| Feature engineering| May be manual/rules        | Often manual features           | Features learned automatically    |
+| Data need          | Varies                     | Medium                          | Usually large                     |
+| Compute need       | Varies                     | Medium                          | Often high (GPU)                  |
+| Examples           | Expert systems, chatbots   | Fraud model, price prediction   | Image recognition, LLMs           |
+
+
+────────────────────────────────────────
+🔹 Simple examples
+
+AI without ML:
+  Chess engine with hand-written evaluation + search
+  Business rule: IF amount > 1L AND country = X THEN flag
+
+ML without DL:
+  Linear regression for house price
+  Random forest for loan approval
+
+DL:
+  CNN classifying X-ray images
+  Transformer LLM generating answers
+
+
+────────────────────────────────────────
+🔹 When to use what (practical)
+
+Use classical ML when:
+  - tabular data
+  - smaller dataset
+  - need interpretability
+  - faster/cheaper training
+
+Use DL when:
+  - images / audio / raw text
+  - lots of data + compute
+  - complex patterns hard to hand-engineer
+
+
+────────────────────────────────────────
+🔹 Common confusion clears
+
+“Is ChatGPT AI or ML or DL?”
+  All three levels:
+  - AI application
+  - built with ML
+  - specifically deep learning (Transformer LLM)
+
+“Is every neural network deep learning?”
+  Practically yes when networks are multi-layer; “deep” means many layers.
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“AI is the broad field of intelligent systems. Machine Learning is a way to build
+AI by learning from data. Deep Learning is a type of machine learning that uses
+deep neural networks and powers things like modern computer vision and LLMs.”

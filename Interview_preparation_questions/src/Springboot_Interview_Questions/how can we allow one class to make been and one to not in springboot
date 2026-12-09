@@ -1,0 +1,145 @@
+How to allow one class to become a Spring Bean and another not?
+
+Related: `@Component @Been`, `@Component & @Service`
+
+In Spring Boot, a class becomes a bean only if Spring is told to manage it.
+No stereotype / no `@Bean` / outside scan / filtered out / condition false → not a bean.
+
+────────────────────────────────────────
+🔹 Two ways a class becomes a bean
+
+1) Component scanning
+   Class has `@Component` / `@Service` / `@Repository` / `@Controller` / `@RestController`
+   AND package is under `@SpringBootApplication` / `@ComponentScan`
+
+2) Explicit `@Bean` method
+   Inside `@Configuration` — method return value is registered as a bean
+   (class itself may have no Spring annotation)
+
+
+────────────────────────────────────────
+🔹 Ways to INCLUDE one class and EXCLUDE another
+
+1) Annotate only the one you want
+
+@Service
+public class OrderService { }   // ✅ bean
+
+public class HelperUtil { }     // ❌ not a bean (plain class)
+
+Simplest interview answer: only annotated (or `@Bean`-defined) classes become beans.
+
+
+────────────────────────────────────────
+2) Control package scanning (`scanBasePackages`)
+
+@SpringBootApplication(scanBasePackages = "com.app.service")
+public class MyApp { }
+
+- Classes under `com.app.service` with `@Component` → beans
+- Classes under `com.app.legacy` → not scanned → not beans (even if annotated)
+
+
+────────────────────────────────────────
+3) `@ComponentScan` excludeFilters / includeFilters
+
+@Configuration
+@ComponentScan(
+    basePackages = "com.app",
+    excludeFilters = @ComponentScan.Filter(
+        type = FilterType.ASSIGNABLE_TYPE,
+        classes = UnwantedService.class
+    )
+)
+public class AppConfig { }
+
+Other filter types:
+  - FilterType.ANNOTATION → exclude classes with a certain annotation
+  - FilterType.REGEX / ASPECTJ → by name pattern
+  - FilterType.CUSTOM → custom TypeFilter
+
+Use when both classes are in the same package but one must stay out.
+
+
+────────────────────────────────────────
+4) Exclude auto-config / whole config classes
+
+@SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
+public class MyApp { }
+
+Or exclude a `@Configuration` class so its `@Bean` methods are not registered.
+
+This is more about auto-config / config classes than a random POJO.
+
+
+────────────────────────────────────────
+5) Conditional beans — create only when condition matches
+
+@Service
+@ConditionalOnProperty(name = "feature.orders.enabled", havingValue = "true")
+public class OrderService { }
+
+@Bean
+@ConditionalOnMissingBean(PaymentClient.class)
+public PaymentClient paymentClient() { ... }
+
+@Profile("prod")
+@Service
+public class ProdMailService { }
+
+Same class type can exist in code; Spring registers it only if condition/profile is true.
+
+
+────────────────────────────────────────
+6) `@Bean` for one, skip `@Bean` for the other (third-party / manual)
+
+@Configuration
+public class AppConfig {
+
+    @Bean
+    public ObjectMapper objectMapper() {   // ✅ bean
+        return new ObjectMapper();
+    }
+
+    // no @Bean for SomeLibraryHelper → ❌ not a bean
+}
+
+
+────────────────────────────────────────
+7) Soft exclude at runtime
+
+@Lazy + never inject → still a bean (created when first used)
+Not a real “exclude.” Prefer filters / no annotation / conditions.
+
+
+────────────────────────────────────────
+🔹 Quick comparison
+
+| Technique                         | Bean created?        | Typical use                     |
+| --------------------------------- | -------------------- | ------------------------------- |
+| No `@Component` / no `@Bean`      | No                   | Utility / DTO / entity          |
+| Different `scanBasePackages`      | Only scanned pkgs    | Modular apps                    |
+| `excludeFilters`                  | No for filtered type | Same package, skip one class    |
+| `@ConditionalOn*` / `@Profile`    | Only if condition    | Feature flags / env-specific    |
+| `@SpringBootApplication(exclude)` | Skip auto-config     | Disable DataSource, etc.        |
+
+
+────────────────────────────────────────
+🔹 Common interview twists
+
+Q: Class has `@Service` but is not a bean — why?
+A: Outside component scan package, excluded by filter, condition/profile false, or not started via Spring Boot app.
+
+Q: Can two classes in same package — one bean, one not?
+A: Yes — annotate only one, or use `excludeFilters` / `@Conditional*`.
+
+Q: Entity / DTO with no annotation — is it a bean?
+A: No. JPA `@Entity` is not a Spring bean by itself.
+
+
+────────────────────────────────────────
+⭐ Interview answer
+
+“Only classes Spring knows about become beans — via `@Component` stereotypes under component scan, or via `@Bean` in `@Configuration`.
+To allow one and not the other: annotate only the needed class, limit `scanBasePackages`, use `@ComponentScan` excludeFilters, or `@Conditional` / `@Profile`.
+Plain classes without those hooks are not beans.”

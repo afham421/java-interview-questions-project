@@ -1,61 +1,75 @@
 🔄 What are Iterators?
 Iterators in Java are used to traverse (loop through) collections like List, Set, Map, etc.
 
+---
+
 🚨 Fail-Fast Iterator
-Throws ConcurrentModificationException if the collection is modified structurally while iterating (except via iterator itself).
+Throws ConcurrentModificationException if the collection is structurally modified while iterating
+(except via iterator.remove()).
 
-Detects changes using a modCount (modification count).
-
+Detects changes using modCount (modification count) vs expectedModCount.
+Works on the live collection.
 Not thread-safe.
+Also fails in a single thread if you modify the collection during a for-each loop.
 
-✅ Example (Fail-Fast — ArrayList, HashMap, etc.)
-java
-Copy
-Edit
+✅ Example (Fail-Fast — ArrayList, HashMap, HashSet):
 List<String> list = new ArrayList<>();
 list.add("A");
 list.add("B");
 
 for (String item : list) {
-    list.remove(0);  // 🔥 Throws ConcurrentModificationException
+    list.remove(0);  // Throws ConcurrentModificationException
 }
-🛡️ Fail-Safe Iterator
-Does not throw exception if the collection is modified during iteration.
 
-Works on a cloned copy of the collection (snapshot).
+// Safe way with Iterator:
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    it.next();
+    it.remove();  // Allowed — no exception
+}
 
-Thread-safe, but changes during iteration may not be visible.
+---
 
-✅ Example (Fail-Safe — CopyOnWriteArrayList, ConcurrentHashMap)
-java
-Copy
-Edit
+🛡️ Fail-Safe / Weakly Consistent Iterator
+Does not throw ConcurrentModificationException if the collection is modified during iteration.
+
+Two common styles:
+1. CopyOnWriteArrayList → iterates a snapshot (cloned copy). Updates during iteration are not visible.
+2. ConcurrentHashMap → weakly consistent. May see some updates, not a full clone. Still no CME.
+
+Thread-safe collections, but visibility of changes during iteration is not guaranteed the same way.
+
+✅ Example (CopyOnWriteArrayList):
 CopyOnWriteArrayList<String> list = new CopyOnWriteArrayList<>();
 list.add("A");
 list.add("B");
 
 for (String item : list) {
-    list.remove(item);  // ✅ No exception, safe to modify
+    list.remove(item);  // No exception
 }
-🧩 Key Differences: Fail-Fast vs Fail-Safe
-| Feature                     | **Fail-Fast**                             | **Fail-Safe**                               |
-| --------------------------- | ----------------------------------------- | ------------------------------------------- |
-| Throws exception on modify? | ✅ Yes (`ConcurrentModificationException`) | ❌ No                                        |
-| Works on live collection?   | ✅ Yes                                     | ❌ Works on a **copy**                       |
-| Thread-safe?                | ❌ No                                      | ✅ Yes                                       |
-| Performance                 | ✅ Faster                                  | ❌ Slower (copies the collection)            |
-| Examples                    | `ArrayList`, `HashMap`, `HashSet`         | `CopyOnWriteArrayList`, `ConcurrentHashMap` |
 
+---
+
+🧩 Key Differences: Fail-Fast vs Fail-Safe
+
+| Feature                     | Fail-Fast                                      | Fail-Safe / Weakly Consistent                          |
+| --------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
+| Throws exception on modify? | Yes (`ConcurrentModificationException`)        | No                                                     |
+| Works on                    | Live collection                                | Snapshot (COW) or weakly consistent view (CHM)         |
+| Thread-safe?                | No                                             | Yes (for concurrent collections)                       |
+| Performance                 | Faster                                         | Slower / more memory (especially Copy-On-Write)        |
+| Examples                    | `ArrayList`, `HashMap`, `HashSet`              | `CopyOnWriteArrayList`, `ConcurrentHashMap`            |
+
+---
 
 🧠 Summary
 Use Fail-Fast when:
+- Single-threaded code
+- You want to detect accidental modification during iteration
 
-You want to catch concurrent modifications during iteration.
+Use Fail-Safe / concurrent collections when:
+- Multi-threaded access is needed
+- You can accept snapshot/weak consistency and some performance cost
 
-You’re working in a single-threaded environment.
-
-Use Fail-Safe when:
-
-You need thread-safe iteration.
-
-You’re okay with a slight performance trade-off.
+💡 Interview tip:
+Fail-fast does not mean "only multi-thread problem". Same-thread for-each + list.remove() also throws CME.

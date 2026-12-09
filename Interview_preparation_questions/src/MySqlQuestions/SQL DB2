@@ -1,0 +1,194 @@
+SQL / IBM DB2
+
+What is DB2?
+
+DB2 is IBM’s relational database management system (RDBMS).
+You use SQL to query it — same idea as MySQL/PostgreSQL/Oracle, but IBM product
+with its own dialect, tools, and enterprise features.
+
+Common editions / platforms you may hear:
+  - Db2 on Linux/Unix/Windows (LUW)
+  - Db2 for z/OS (mainframe)
+  - Db2 on Cloud / warehouse offerings
+
+Interview wording:
+  SQL = language
+  DB2 = IBM database product that speaks SQL (with DB2-specific extensions)
+
+
+────────────────────────────────────────
+Why companies use DB2
+
+- Strong in banks, insurance, government, mainframe shops
+- Enterprise reliability, security, tooling
+- Deep integration with IBM ecosystem (WAS, MQ, mainframe)
+- Good concurrency / transactional features for large systems
+
+
+────────────────────────────────────────
+DB2 vs MySQL (quick compare)
+
+| Feature        | DB2                              | MySQL                            |
+| -------------- | -------------------------------- | -------------------------------- |
+| Owner          | IBM                              | Oracle                           |
+| Typical home   | Enterprise / mainframe / banks   | Web apps, startups, general OSS  |
+| SQL dialect    | DB2 SQL                          | MySQL SQL                        |
+| Pagination     | FETCH FIRST n ROWS ONLY          | LIMIT n                          |
+| Autoincrement  | IDENTITY / GENERATED AS IDENTITY | AUTO_INCREMENT                   |
+| Dual-like      | SYSIBM.SYSDUMMY1                 | optional / sometimes DUAL        |
+| Cost / license | Often commercial enterprise      | Community + commercial           |
+
+Both are relational and ACID-capable (engine/config dependent).
+Syntax and catalog/system tables differ.
+
+
+────────────────────────────────────────
+Important DB2 SQL differences (interview useful)
+
+1) Limit rows (pagination style)
+   MySQL:  SELECT * FROM employees LIMIT 10;
+   DB2:    SELECT * FROM employees FETCH FIRST 10 ROWS ONLY;
+
+   Modern SQL also:
+   SELECT * FROM employees
+   ORDER BY id
+   OFFSET 10 ROWS FETCH NEXT 10 ROWS ONLY;
+
+2) Dummy / one-row select
+   SELECT CURRENT DATE FROM SYSIBM.SYSDUMMY1;
+
+3) Identity / sequence style
+   CREATE TABLE users (
+     id INTEGER GENERATED ALWAYS AS IDENTITY,
+     name VARCHAR(100)
+   );
+
+   Or use SEQUENCE objects for IDs.
+
+4) Current date/time
+   CURRENT DATE
+   CURRENT TIME
+   CURRENT TIMESTAMP
+
+5) String concat
+   Often:  first_name CONCAT last_name
+   or:     first_name || last_name
+
+
+────────────────────────────────────────
+Schemas & objects (high level)
+
+- Database → contains schemas
+- Schema → logical group of tables/views/indexes/procedures
+- Tablespace → physical storage container for table data
+- Buffer pool → DB2 memory cache for pages (performance critical)
+
+Interview tip:
+  MySQL people say “database/schema” loosely.
+  In DB2, schema + tablespace + buffer pool are common terms.
+
+
+────────────────────────────────────────
+Indexes in DB2 (same idea as other RDBMS)
+
+- Speed up WHERE / JOIN / ORDER BY
+- Trade-off: faster reads, slower writes, extra storage
+- Use EXPLAIN / explain plan tools to verify usage
+
+Create example:
+  CREATE INDEX idx_emp_dept ON employee(dept_id);
+
+
+────────────────────────────────────────
+Transactions & isolation (DB2 interviews love this)
+
+DB2 supports transactions: COMMIT / ROLLBACK.
+
+Common isolation levels (names you may see):
+  - Uncommitted Read (UR)   ≈ dirty reads allowed
+  - Cursor Stability (CS)   ≈ common default-ish behavior (DB2 classic)
+  - Read Stability (RS)
+  - Repeatable Read (RR)
+
+With UR example idea:
+  SELECT ... WITH UR;
+  → can read uncommitted data (faster, less locking; risky for critical reads)
+
+Say in interview:
+  Higher isolation → fewer anomalies, more locks / less concurrency.
+
+
+────────────────────────────────────────
+Locks & concurrency (short)
+
+- Row / page / table locks possible depending on access path & isolation
+- Long transactions hold locks longer → can cause blocking / deadlocks
+- Keep transactions short; index properly to avoid table scans + big locks
+
+
+────────────────────────────────────────
+Stored routines
+
+DB2 supports:
+  - Stored procedures
+  - Functions
+  - Triggers
+  - Views
+
+Same reason as MySQL: encapsulate business logic close to data,
+but overusing them can hurt portability and testability.
+
+
+────────────────────────────────────────
+Java / Spring Boot connectivity
+
+Typical stack:
+  - JDBC driver: IBM DB2 JCC driver (db2jcc)
+  - Spring Boot: datasource URL like
+    jdbc:db2://host:50000/SAMPLE
+  - JPA/Hibernate dialect: DB2 dialect / Db2Dialect
+  - Flyway/Liquibase work with DB2 for migrations
+
+Example application.properties sketch:
+
+  spring.datasource.url=jdbc:db2://localhost:50000/SAMPLE
+  spring.datasource.username=db2inst1
+  spring.datasource.password=****
+  spring.datasource.driver-class-name=com.ibm.db2.jcc.DB2Driver
+  spring.jpa.database-platform=org.hibernate.dialect.DB2Dialect
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: What is DB2?
+A: IBM’s relational database. Applications talk to it using SQL/JDBC.
+
+Q: Is SQL the same in DB2 and MySQL?
+A: Core SQL ideas are similar (SELECT/JOIN/WHERE), but dialect details differ
+   (pagination, identity, system catalogs, some functions).
+
+Q: FETCH FIRST vs LIMIT?
+A: DB2 traditionally uses FETCH FIRST n ROWS ONLY; MySQL uses LIMIT.
+
+Q: What is a buffer pool?
+A: Memory area where DB2 caches data/index pages to reduce disk I/O.
+
+Q: What is WITH UR?
+A: Uncommitted Read isolation — can read uncommitted changes; less locking,
+   possible dirty reads.
+
+Q: DB2 in microservices?
+A: Same as any RDBMS via JDBC. For distributed multi-DB atomicity people may
+   discuss XA/JTA, but many systems prefer local transactions + outbox/saga.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+DB2 is IBM’s relational database product. Like MySQL, we query it with SQL,
+but DB2 has its own SQL dialect and enterprise features (tablespaces, buffer
+pools, strong mainframe presence). Common differences vs MySQL include
+FETCH FIRST instead of LIMIT, IDENTITY/SEQUENCE for keys, and isolation
+options like WITH UR. From Java/Spring Boot we connect through the DB2 JDBC
+driver and use standard transactions, indexes, and JPA just like other RDBMS.

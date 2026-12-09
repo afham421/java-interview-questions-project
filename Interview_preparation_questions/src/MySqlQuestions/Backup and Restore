@@ -1,0 +1,132 @@
+Backup and Restore (DBA)
+
+JD focus: “Performing backup and restore procedures.”
+“Ensure performance, security and availability of databases.”
+
+
+────────────────────────────────────────
+Why backups matter
+
+Backups protect against:
+  - Hardware failure
+  - Accidental DELETE / DROP / bad deploy
+  - Corruption
+  - Ransomware / security incidents
+  - Failed migrations / bad ETL loads
+
+Backup without tested restore = false confidence.
+
+
+────────────────────────────────────────
+Backup types
+
+1) Logical backup
+   SQL dump of schema + data (e.g. mysqldump, expdp/impdp logical styles)
+   Pros: portable, readable, selective
+   Cons: slower for huge DBs; restore can be long
+
+2) Physical backup
+   Copy data files / tablespaces (e.g. MySQL Enterprise Backup, Percona XtraBackup,
+   Oracle RMAN, SQL Server BACKUP DATABASE)
+   Pros: faster for large systems; closer to crash-consistent restore
+   Cons: more tied to version/engine layout
+
+3) Full backup
+   Entire database
+
+4) Incremental / differential
+   Only changes since last full (or last backup) — saves time/space
+   Restore = full + apply increments in order
+
+5) Hot vs cold
+   Hot: online backup while DB runs (needs engine support / consistent snapshot)
+   Cold: stop DB / consistent file copy (simpler, downtime)
+
+
+────────────────────────────────────────
+MySQL practical notes
+
+Logical:
+  mysqldump --single-transaction --routines --triggers dbname > backup.sql
+  (--single-transaction helps consistent InnoDB dump without long locks)
+
+Physical (common open-source path):
+  Percona XtraBackup / MariaDB backup tools for hot InnoDB backups
+
+Also:
+  Binary logs enable point-in-time recovery (PITR) after restoring a base backup
+
+
+────────────────────────────────────────
+Point-in-Time Recovery (PITR)
+
+Goal: restore to a specific moment (e.g. just before a bad DELETE at 14:05).
+
+Typical flow:
+  1) Restore last good full/incremental backup
+  2) Replay binary logs / redo / transaction logs up to target time
+  3) Validate data, then reopen app traffic
+
+Requires continuous log retention + tested procedures.
+
+
+────────────────────────────────────────
+Restore checklist (interview gold)
+
+1) Identify failure type & recovery target (RPO/RTO)
+2) Stop or fence writers if needed (avoid more damage)
+3) Choose backup set + verify checksum/age
+4) Restore to staging first when possible (don’t overwrite blindly)
+5) Apply logs to target time (PITR)
+6) Validate: row counts, critical tables, app smoke tests
+7) Document incident; fix root cause (permissions, bad job, missing FK, etc.)
+
+
+────────────────────────────────────────
+RPO and RTO
+
+RPO (Recovery Point Objective):
+  How much data loss is acceptable? (e.g. 5 minutes → need frequent logs/replicas)
+
+RTO (Recovery Time Objective):
+  How fast must service return? (drives backup type, HA, runbooks)
+
+Interview tip: link backup strategy to business RPO/RTO, not “daily dump because habit.”
+
+
+────────────────────────────────────────
+Best practices
+
+- Automate backups + retention policy (daily/weekly/monthly)
+- Store offsite / separate account (survive site failure)
+- Encrypt backups at rest & in transit
+- Restrict who can restore production
+- Test restores on schedule (monthly drill)
+- Monitor backup job success/failure alerts
+- Keep schema + grants + jobs in version control where possible
+- Don’t rely only on replication (replica can replicate bad DELETEs)
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Logical vs physical backup?
+A: Logical = SQL export (portable). Physical = file-level copy (faster for large DBs).
+
+Q: Why is restore testing important?
+A: Backups can be corrupt/incomplete; only a successful restore proves recoverability.
+
+Q: Can replication replace backups?
+A: No. Replication copies mistakes too; backups give historical recovery points.
+
+Q: What is PITR?
+A: Restore base backup then roll forward logs to a chosen timestamp.
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+DBAs schedule full and incremental backups (logical and/or physical), retain
+binary/transaction logs for point-in-time recovery, store copies offsite, and
+regularly test restores. Strategy is driven by RPO/RTO. Replication helps HA
+but does not replace backups because destructive changes replicate too.

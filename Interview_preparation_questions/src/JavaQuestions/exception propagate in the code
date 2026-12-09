@@ -1,20 +1,20 @@
 ✅ What is Exception Propagation in Java?
-Exception propagation refers to how an exception is passed up the call stack from one method to another until it's either handled or the program terminates.
+How an exception moves up the call stack from the method where it occurred
+to its callers, until it is handled — or the program terminates.
+
+---
 
 🔄 How does it work?
-When an exception occurs in a method:
+1. Exception occurs in a method
+2. If that method has a matching try-catch → handled there
+3. If not → exception propagates to the caller
+4. Continues up the call stack until:
+   - a matching catch is found, or
+   - it reaches the top (e.g. main) unhandled → thread crashes / prints stack trace
 
-If try-catch is present in the method, it is caught and handled.
+---
 
-If not, the exception is passed (propagated) to the caller method.
-
-This continues up the call stack until:
-
-It is caught, or
-
-It reaches the main() method — and if still unhandled, the program crashes.
-
-🧠 Example:
+🧠 Example (unchecked — propagates automatically)
 
 public class Test {
     public static void main(String[] args) {
@@ -22,41 +22,80 @@ public class Test {
     }
 
     static void method1() {
-        method2();  // exception propagates from method2 to method1
+        method2(); // exception comes here from method2
     }
 
     static void method2() {
-        int a = 5 / 0;  // ArithmeticException occurs here
+        int a = 5 / 0; // ArithmeticException
     }
 }
+
 Output:
-
 Exception in thread "main" java.lang.ArithmeticException: / by zero
-➡️ The exception is not handled, so it goes up from method2() → method1() → main() → then crashes.
 
-✅ Now let's handle it:
+Flow: method2() → method1() → main() → crash
+
+---
+
+✅ Handle during propagation
 
 static void method1() {
     try {
-        method2();  // Exception caught here
+        method2();
     } catch (ArithmeticException e) {
         System.out.println("Exception caught in method1");
     }
 }
+
 Output:
-
 Exception caught in method1
-✅ Now the exception is caught during propagation, and the program continues safely.
 
-✅ Summary:
+Program continues after method1’s catch.
+
+---
+
+⚠️ Checked vs Unchecked propagation
+
+Unchecked (RuntimeException):
+- Propagates automatically — no throws needed
+
+Checked (e.g. IOException):
+- Must declare throws on each method that lets it propagate (or catch it)
+
+static void method2() throws IOException {
+    throw new IOException("fail");
+}
+
+static void method1() throws IOException {
+    method2(); // still propagating — must declare throws too
+}
+
+static void main(String[] args) {
+    try {
+        method1();
+    } catch (IOException e) {
+        System.out.println("handled in main");
+    }
+}
+
+---
+
+💡 Also remember
+- finally runs while the stack unwinds (cleanup), even if exception is propagating
+- You can catch, log, and rethrow: throw e; or wrap: throw new MyException(e);
+- Stack trace shows the full propagation path (most recent call at top)
+
+---
+
+✅ Summary
+
 | Step | Description                                      |
 | ---- | ------------------------------------------------ |
 | 1    | Exception occurs in a method                     |
-| 2    | If not caught there, it propagates to the caller |
-| 3    | Continues up the call stack until it's handled   |
-| 4    | If not handled, program terminates with an error |
+| 2    | If not caught there, propagates to the caller    |
+| 3    | Continues up the call stack until handled        |
+| 4    | If never handled, thread/program fails           |
 
-
-📌 Interview Tip:
-"In Java, exceptions propagate up the call stack if not handled in the current method.
- The Java runtime searches each method in the call chain until it finds a matching catch block — otherwise, the program crashes."
+📌 Interview tip:
+Exceptions propagate up the call stack until a matching catch is found.
+Unchecked propagate freely; checked need throws declarations along the path.

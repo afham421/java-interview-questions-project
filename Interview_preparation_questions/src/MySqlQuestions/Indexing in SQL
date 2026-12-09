@@ -52,6 +52,8 @@ CREATE INDEX idx_name_dept ON employees(name, department_id);
 
 Related note:
 See → indexing (Clustered VS Non-Cluster )
+See → Database Performance Optimization
+See → EXPLAIN keyword in MySQL
 
 When indexes help most:
 - High selectivity (many distinct values), e.g. email, id

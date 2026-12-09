@@ -1,25 +1,49 @@
-In Java, Stack is a Last-In-First-Out (LIFO) data structure — the last element added is the first one removed.
+Q: Stack in Java — kya hai, methods, aur ArrayDeque se farq?
 
-✅ Stack Class (from java.util)
-java
-Copy
-Edit
+One line:
+Stack = LIFO (Last-In-First-Out). Last pushed element is the first popped.
+Prefer ArrayDeque over java.util.Stack for new code.
+
+────────────────────────────────────────
+🔹 What is Stack?
+
+LIFO data structure:
+  push → add on top
+  pop  → remove from top
+  peek → look at top without removing
+
+Real-life: plates stacked — last plate kept on top is removed first.
+
+────────────────────────────────────────
+🔹 java.util.Stack (legacy class)
+
+Package: java.util
+Extends: Vector (synchronized → every method locks)
+Implements: List, Collection, ...
+
 Stack<String> stack = new Stack<>();
 
-Commonly Used Methods
-| Method         | Description                                  |
-| -------------- | -------------------------------------------- |
-| `push(E item)` | Adds an item to the **top** of the stack     |
-| `pop()`        | Removes and returns the **top** item         |
-| `peek()`       | Returns the **top** item without removing it |
-| `empty()`      | Returns `true` if the stack is empty         |
-| `search(E o)`  | Returns the 1-based position from the top    |
+Common methods:
+
+| Method         | Description                                      | Empty behavior              |
+| -------------- | ------------------------------------------------ | --------------------------- |
+| `push(E item)` | Add item on top                                  | —                           |
+| `pop()`        | Remove + return top                              | EmptyStackException         |
+| `peek()`       | Return top without removing                      | EmptyStackException         |
+| `empty()`      | true if no elements                              | —                           |
+| `search(E o)`  | 1-based distance from top (top = 1); -1 if absent| —                           |
+
+Also inherits Vector/List methods (get, add, size, isEmpty…) — but stack should be used via push/pop/peek.
+
+Note:
+- empty() → Stack’s own method
+- isEmpty() → inherited from Vector
+Both work; empty() is the classic Stack API name.
 
 
-✅ Example:
-java
-Copy
-Edit
+────────────────────────────────────────
+✅ Example
+
 import java.util.Stack;
 
 public class StackExample {
@@ -29,18 +53,114 @@ public class StackExample {
         stack.push("A");
         stack.push("B");
         stack.push("C");
+        // top → C, B, A ← bottom
 
-        System.out.println("Top element (peek): " + stack.peek()); // C
-        System.out.println("Removed element (pop): " + stack.pop()); // C
-        System.out.println("Top element now: " + stack.peek()); // B
-        System.out.println("Is stack empty? " + stack.empty()); // false
-        System.out.println("Position of A: " + stack.search("A")); // 2 (from top)
+        System.out.println(stack.peek());   // C
+        System.out.println(stack.pop());    // C (removed)
+        System.out.println(stack.peek());   // B
+        System.out.println(stack.empty());  // false
+        System.out.println(stack.search("A")); // 2 (B is 1, A is 2 from top)
+        System.out.println(stack.search("X")); // -1
     }
 }
+
+
+────────────────────────────────────────
+⚠️ Why Stack is discouraged (important interview point)
+
+1) Legacy — designed early; extends Vector
+2) Synchronized — every operation locks → slower even in single-threaded code
+3) Vector inheritance exposes non-stack operations (random access, insert middle)
+4) Official guidance: prefer Deque implementations (especially ArrayDeque)
+
+Modern way (recommended):
+
+Deque<String> stack = new ArrayDeque<>();
+stack.push("A");
+stack.push("B");
+stack.pop();   // B
+stack.peek();  // A
+
+Why ArrayDeque?
+- Not synchronized → faster for single thread
+- Designed for stack/queue/deque ends
+- null NOT allowed (Stack/Vector allow null)
+
+
+────────────────────────────────────────
 🔁 Stack vs Queue
-| Feature | Stack (LIFO)       | Queue (FIFO)        |
-| ------- | ------------------ | ------------------- |
-| Add     | `push()`           | `offer()`           |
-| Remove  | `pop()`            | `poll()`            |
-| Peek    | `peek()`           | `peek()`            |
-| Order   | Last in, first out | First in, first out |
+
+| Feature | Stack (LIFO)              | Queue (FIFO)                 |
+| ------- | ------------------------- | ---------------------------- |
+| Order   | Last in, first out        | First in, first out          |
+| Add     | push()                    | offer() / add()              |
+| Remove  | pop()                     | poll() / remove()            |
+| Look    | peek()                    | peek() / element()           |
+| Ends    | One end (top)             | Two logical ends (tail/head) |
+| Prefer  | ArrayDeque as Deque       | ArrayDeque / LinkedList      |
+
+
+────────────────────────────────────────
+🔁 Stack vs ArrayDeque (as stack)
+
+| Point            | java.util.Stack        | ArrayDeque as stack          |
+| ---------------- | ---------------------- | ---------------------------- |
+| Type             | Class (extends Vector) | Deque implementation         |
+| Sync             | Yes (Vector)           | No                           |
+| Performance      | Slower                 | Faster (usual choice)        |
+| null allowed     | Yes                    | No                           |
+| Recommendation   | Legacy / avoid new use | Preferred LIFO structure     |
+| API              | push/pop/peek/empty    | push/pop/peek (+ Deque APIs) |
+
+
+────────────────────────────────────────
+🔥 Classic use cases (often asked)
+
+1) Undo / redo history
+2) Browser back button history
+3) Expression evaluation / balanced parentheses `()[]{}`
+4) DFS (Depth-First Search) — iterative with stack
+5) Call stack / recursion simulation
+6) Parsing (compilers, XML/HTML tags)
+
+
+Example — balanced parentheses idea:
+
+boolean isBalanced(String s) {
+    Deque<Character> st = new ArrayDeque<>();
+    for (char c : s.toCharArray()) {
+        if (c == '(' || c == '{' || c == '[') st.push(c);
+        else {
+            if (st.isEmpty()) return false;
+            char top = st.pop();
+            if ((c == ')' && top != '(') ||
+                (c == '}' && top != '{') ||
+                (c == ']' && top != '[')) return false;
+        }
+    }
+    return st.isEmpty();
+}
+
+
+────────────────────────────────────────
+⚡ Interview traps
+
+1) pop()/peek() on empty Stack → EmptyStackException
+   ArrayDeque.pop() on empty → NoSuchElementException
+   ArrayDeque.poll() on empty → null (safe, Queue-style)
+
+2) search() is 1-based from the top, not 0-based index
+   Top element → position 1
+
+3) “Is Stack thread-safe?” → Stack yes (synchronized), but don’t use it for concurrency design; prefer concurrent collections / explicit locks if needed.
+
+4) Prefer:
+   Deque<Integer> stack = new ArrayDeque<>();
+   over
+   Stack<Integer> stack = new Stack<>();
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“Stack is LIFO: push/pop/peek on the top. java.util.Stack exists but is legacy — it extends Vector and is synchronized, so for new code we use ArrayDeque as a Deque stack. Empty pop/peek throws; search returns 1-based distance from top. Common uses: undo, DFS, parentheses matching, expression parsing.”

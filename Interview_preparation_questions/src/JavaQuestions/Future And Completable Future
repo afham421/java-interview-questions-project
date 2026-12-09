@@ -9,9 +9,10 @@ The Future interface was introduced in Java 5 as part of the java.util.concurren
 Key Features of Future:
 Blocking: When calling the get() method, the thread will block until the result is available or the task is completed.
 Limited Features: It only provides basic methods such as:
-get(): Waits for the task to finish and retrieves the result.
-isDone(): Checks if the task has been completed.
-cancel(boolean mayInterruptIfRunning): Cancels the execution of the task.
+get(): Waits for the task to finish and retrieves the result → returns entity (T)
+isDone(): Checks if the task has been completed → returns boolean
+isCancelled(): Checks if the task was cancelled → returns boolean
+cancel(boolean mayInterruptIfRunning): Cancels the execution of the task → returns boolean
 No Chaining: Future doesn't provide mechanisms to chain computations or handle results asynchronously.
 Example:
 
@@ -35,15 +36,20 @@ try {
 
 
 2. CompletableFuture in Java
-CompletableFuture was introduced in Java 8 as an enhancement over Future. It is part of the java.util.concurrent package and
-provides a more flexible and powerful API for asynchronous programming, including non-blocking operations, chaining tasks, and combining multiple futures.
+CompletableFuture was introduced in Java 8 as an enhancement over Future.
+It implements Future + CompletionStage, so it still has get()/isDone()/cancel(), plus a richer async API.
+It is part of the java.util.concurrent package and provides non-blocking callbacks, chaining, combining, and better exception handling.
 
 Key Features of CompletableFuture:
-Non-blocking: It allows non-blocking operations using methods like thenApply(), thenAccept(), and thenCompose().
+Non-blocking callbacks: thenApply(), thenAccept(), thenCompose() continue without blocking the caller.
+Note: get() / join() still block if you call them.
 Chaining: You can chain tasks to execute one after another once the previous task is done.
 Combining: You can combine multiple CompletableFutures using methods like thenCombine(), allOf(), anyOf().
-Completable: It allows manually completing the future using complete(), which isn't possible with Future.
+Completable: It allows manually completing the future using complete(value) → returns boolean (true if this call completed it).
 Exception Handling: It provides better ways to handle exceptions using methods like handle() and exceptionally().
+get() vs join():
+- get() → checked exceptions (InterruptedException, ExecutionException), can block
+- join() → unchecked (CompletionException), can block
 Example:
 
 CompletableFuture<Integer> future = CompletableFuture.supplyAsync(() -> {
@@ -66,21 +72,36 @@ future.thenAccept(result -> {
 
 
 Key Methods of CompletableFuture:
-supplyAsync(): Asynchronously starts a computation.
+supplyAsync(): Asynchronously starts a computation that returns a value.
+runAsync(): Asynchronously starts a task with no return value (Void).
 thenApply(): Applies a function to the result of a computation when it's done.
 thenAccept(): Consumes the result when it's ready without returning a new result.
-thenCompose(): Chains another CompletableFuture after the current one.
+thenCompose(): Chains another CompletableFuture after the current one (flattens nested futures).
 handle(): Allows handling both the result and exceptions.
-complete(): Manually completes the future.
+complete(T value): Manually completes the future → returns boolean.
+
+Return type cheat sheet (interview):
+| Method              | Returns        |
+| ------------------- | -------------- |
+| get() / join()      | entity (T)     |
+| isDone()            | boolean        |
+| isCancelled()       | boolean        |
+| cancel(...)         | boolean        |
+| complete(value)     | boolean        |
+
 Differences Between Future and CompletableFuture:
 Feature                     	Future	                                            CompletableFuture
-Blocking	                        Yes (blocks on get())	                                            Can be non-blocking (with thenApply(), etc.)
+Blocking	                        Yes (blocks on get())	                                            Callbacks non-blocking; get()/join() still block
 Chaining	                        No	                                            Yes, allows chaining tasks (thenApply(), thenCompose())
 Combining	                        No	                                            Yes, allows combining multiple futures
 Exception Handling	                        Limited (via get())                                         	Built-in exception handling (exceptionally(), handle())
-Manual Completion	                        No	                                            Yes, with complete()
+Manual Completion	                        No	                                            Yes, with complete() → boolean
 
 Conclusion:
 Use Future when you need a simple, blocking result from an asynchronous task.
-Use CompletableFuture when you need more flexibility, non-blocking behavior, task chaining, and better exception handling.
+Use CompletableFuture when you need more flexibility, non-blocking callbacks, task chaining, and better exception handling.
 In modern Java applications, CompletableFuture is the preferred approach for handling complex asynchronous workflows.
+
+⭐ Interview answer
+Future gives a simple async handle: get() returns the result (entity), isDone()/cancel() return boolean — but no chaining.
+CompletableFuture implements Future and adds chaining, combining, manual complete(boolean), and exception APIs; prefer callbacks over blocking get()/join().

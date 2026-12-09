@@ -1,0 +1,97 @@
+HashMap Treeification (Java 8+)
+
+What is treeification?
+
+When too many keys land in the SAME bucket (hash collision), HashMap used to keep
+them in a LinkedList. Looking up one key then costs O(n) in that bucket.
+
+From Java 8, if a bucket’s list gets long enough, HashMap converts that bucket from
+a LinkedList into a balanced Red-Black Tree. That is called treeification.
+
+Goal: worst-case lookup/insert/delete in a collided bucket becomes ~O(log n)
+instead of O(n).
+
+
+────────────────────────────────────────
+Why it exists
+
+Hash collision = different keys map to the same array index.
+
+Bucket before Java 8 style:
+  table[i] → A → B → C → D → E → ...   (linked list, slow if long)
+
+After treeification:
+  table[i] → Red-Black Tree of entries   (log time)
+
+This protects HashMap against many collisions (including some hash-dos cases),
+as long as keys are Comparable (see below).
+
+
+────────────────────────────────────────
+When does treeification happen?
+
+Two conditions (both needed in practice):
+
+1) Bin count reaches TREEIFY_THRESHOLD = 8
+   → that bucket has 8+ nodes
+
+2) Table capacity (array length) is at least MIN_TREEIFY_CAPACITY = 64
+   → if table is still small (< 64), HashMap prefers to RESIZE first
+     instead of treeifying
+
+So:
+  collisions + small table → resize
+  collisions + large enough table + bin size ≥ 8 → treeify
+
+
+────────────────────────────────────────
+Untreeification (tree → list again)
+
+If nodes in a tree bin shrink enough:
+  UNTREEIFY_THRESHOLD = 6
+
+Then the tree converts back to a linked list.
+(Hysteresis: 8 to treeify, 6 to untreeify — avoids flip-flopping at one number.)
+
+
+────────────────────────────────────────
+Important interview details
+
+1) Only the collided BUCKET becomes a tree — not the whole HashMap.
+2) Red-Black Tree is used (self-balancing BST).
+3) For ordering in the tree, HashMap uses:
+   - hash code first
+   - if needed, Comparable.compareTo (if key class implements Comparable)
+   - otherwise tie-break logic (class name / identity) so tree can still order nodes
+4) Average HashMap complexity stays O(1); treeification improves bad collision buckets.
+5) ConcurrentHashMap also uses similar list→tree bins in Java 8+.
+
+
+────────────────────────────────────────
+Constants cheat-sheet
+
+| Constant               | Value | Meaning                                      |
+| ---------------------- | ----- | -------------------------------------------- |
+| TREEIFY_THRESHOLD      | 8     | Convert list → tree when bin size ≥ 8        |
+| UNTREEIFY_THRESHOLD    | 6     | Convert tree → list when bin size ≤ 6        |
+| MIN_TREEIFY_CAPACITY   | 64    | Don’t treeify below this table capacity; resize instead |
+
+
+────────────────────────────────────────
+Tiny mental example
+
+Many keys with poor hash distribution hit index 5:
+
+  put key1..key7 → still linked list at bucket 5
+  put key8
+    - if table length ≥ 64 → bucket 5 becomes Red-Black Tree
+    - if table length < 64 → resize table first (spread keys), maybe no tree yet
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Treeification is a Java 8+ HashMap optimization: when a single bucket’s linked list
+grows to 8 nodes and the table capacity is at least 64, that bucket is converted into
+a Red-Black Tree so operations degrade to O(log n) instead of O(n) under heavy
+collisions. If the bin later shrinks to 6 nodes, it can untreeify back to a list.

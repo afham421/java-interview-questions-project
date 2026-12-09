@@ -1,0 +1,78 @@
+Q: What is Artificial Intelligence (AI)?
+
+One line:
+AI is the field of building systems that can perform tasks that normally need human intelligence.
+
+────────────────────────────────────────
+🔹 What AI means
+
+AI systems try to do things like:
+  - Understand language
+  - Recognize images/speech
+  - Make decisions
+  - Plan actions
+  - Learn from experience (via ML)
+
+AI is NOT one algorithm.
+It is an umbrella field with many techniques (rules, ML, DL, search, planning, etc.).
+
+
+────────────────────────────────────────
+🔹 Why AI exists (problem it solves)
+
+Humans are good at intelligence, but:
+  - slow at huge data
+  - inconsistent at scale
+  - expensive for repetitive intelligent work
+
+AI helps automate / assist:
+  - spam filtering
+  - recommendations
+  - fraud detection
+  - chatbots / copilots
+  - medical image screening
+  - autonomous features
+
+
+────────────────────────────────────────
+🔹 Two broad styles of AI
+
+1) Rule-based / Symbolic AI
+   - Experts write rules: IF condition THEN action
+   - Good when logic is clear
+   - Hard when rules explode (language, vision, messy data)
+
+2) Data-driven AI (mostly Machine Learning)
+   - System learns patterns from examples
+   - Better for complex real-world patterns
+   - Needs data + evaluation
+
+
+────────────────────────────────────────
+🔹 Narrow AI vs General AI
+
+| Type        | Meaning                                      | Reality today        |
+| ----------- | -------------------------------------------- | -------------------- |
+| Narrow AI   | Good at specific tasks                       | What we use now      |
+| General AI  | Human-level broad intelligence across domains| Research / not here  |
+
+Interview tip:
+  Almost all production AI today is Narrow AI (task-specific).
+
+
+────────────────────────────────────────
+🔹 AI system building blocks (simple)
+
+1. Goal / task definition
+2. Data (or environment)
+3. Model / logic
+4. Prediction / decision
+5. Feedback / evaluation / improvement
+
+
+────────────────────────────────────────
+✅ 30-second answer
+
+“AI is the broad field of making machines do intelligent tasks like perception,
+language, and decision-making. Today’s practical AI is mostly narrow and often
+built using machine learning from data rather than only hand-written rules.”

@@ -1,63 +1,54 @@
-A deadlock in MySQL occurs when two or more transactions block each other by holding locks on resources that the other transactions need.
- This leads to a situation where none of the transactions can proceed.
+🔒 What is a Deadlock?
+Two or more processes/threads wait for each other to release resources — none can proceed.
+Happens in databases (MySQL transactions) and in Java (multithreaded locks).
 
-Example scenario:
-Transaction A locks Row 1 and waits for Row 2.
-Transaction B locks Row 2 and waits for Row 1.
-Neither transaction can complete because each is waiting for the other to release its lock.
+Classic conditions (all needed):
+1. Mutual exclusion — resource held exclusively
+2. Hold and wait — hold one lock while waiting for another
+3. No preemption — locks not forcibly taken away
+4. Circular wait — A waits for B, B waits for A
 
-How to handle deadlocks:
-Automatic rollback: MySQL automatically detects deadlocks and rolls back one of the transactions.
-Best practices:
-Ensure that transactions access resources in the same order.
-Keep transactions short and simple.
-Use LOCK IN SHARE MODE or FOR UPDATE selectively to minimize locking.
+---
 
-🔒 What is a Deadlock in Databases (MySQL) & Java?
-A deadlock occurs when two or more processes/threads are waiting for each other to release resources — and none can proceed.
-This causes the system to hang or stall until the deadlock is detected and resolved.
+🔁 Deadlock in MySQL
 
-🔁 Deadlock in MySQL (Database Deadlock)
-🧱 Example Scenario:
-sql
-Copy
-Edit
--- Thread A
+🧱 Example:
+-- Transaction A
 START TRANSACTION;
-UPDATE accounts SET balance = balance - 100 WHERE id = 1;
--- waiting...
-UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1; -- locks row 1
+UPDATE accounts SET balance = balance + 100 WHERE id = 2; -- waits for row 2
 
--- Thread B
+-- Transaction B
 START TRANSACTION;
-UPDATE accounts SET balance = balance + 100 WHERE id = 2;
--- waiting...
-UPDATE accounts SET balance = balance - 100 WHERE id = 1;
-➡️ Thread A locks row 1 and waits for row 2
-➡️ Thread B locks row 2 and waits for row 1
-🎯 Deadlock!
+UPDATE accounts SET balance = balance + 100 WHERE id = 2; -- locks row 2
+UPDATE accounts SET balance = balance - 100 WHERE id = 1; -- waits for row 1
+
+➡️ A locks 1, waits for 2
+➡️ B locks 2, waits for 1
+🎯 Deadlock
 
 ⚠️ MySQL Response
-MySQL detects deadlock and throws:
+MySQL detects deadlock and rolls back one transaction:
 
-sql
-Copy
-Edit
 ERROR 1213 (40001): Deadlock found when trying to get lock; try restarting transaction
-✅ How to Avoid Deadlocks in SQL
-| Tip                               | Explanation                                 |
-| --------------------------------- | ------------------------------------------- |
-| Access tables/rows in same order  | Always update rows in consistent order      |
-| Keep transactions short           | Don’t hold locks for long                   |
-| Use low isolation level (if safe) | E.g., `READ COMMITTED` may reduce deadlocks |
-| Add retry logic                   | Retry on error 1213                         |
 
+App should catch this and retry the transaction.
+
+✅ How to Avoid Deadlocks in SQL
+
+| Tip                              | Explanation                            |
+| -------------------------------- | -------------------------------------- |
+| Access rows/tables in same order | Consistent lock order breaks circle    |
+| Keep transactions short          | Don’t hold locks long                  |
+| Selective locking                | Use FOR UPDATE / LOCK IN SHARE MODE carefully |
+| Retry on 1213                    | Deadlocks can still happen; retry safely |
+| Isolation (if safe)              | READ COMMITTED may reduce some deadlocks |
+
+---
 
 🧵 Deadlock in Java Multithreading
-🧱 Example Code:
-java
-Copy
-Edit
+
+🧱 Example:
 public class DeadlockExample {
     static final Object lock1 = new Object();
     static final Object lock2 = new Object();
@@ -66,40 +57,52 @@ public class DeadlockExample {
         new Thread(() -> {
             synchronized (lock1) {
                 System.out.println("Thread A: holding lock1...");
-                try { Thread.sleep(100); } catch (Exception e) {}
+                try { Thread.sleep(100); } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 synchronized (lock2) {
                     System.out.println("Thread A: holding lock2...");
                 }
             }
-        }).start();
+        }, "A").start();
 
         new Thread(() -> {
             synchronized (lock2) {
                 System.out.println("Thread B: holding lock2...");
-                try { Thread.sleep(100); } catch (Exception e) {}
+                try { Thread.sleep(100); } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 synchronized (lock1) {
                     System.out.println("Thread B: holding lock1...");
                 }
             }
-        }).start();
+        }, "B").start();
     }
 }
-➡️ Both threads lock one resource and wait for the other.
-🎯 Deadlock!
+
+➡️ A holds lock1, waits for lock2
+➡️ B holds lock2, waits for lock1
+🎯 Deadlock (app can hang; JVM does not auto-kill it)
 
 ✅ How to Avoid Java Deadlocks
-| Tip                                          | Description                               |
-| -------------------------------------------- | ----------------------------------------- |
-| Lock in same order                           | Always acquire locks in a fixed sequence  |
-| Use `tryLock()` with timeout (ReentrantLock) | Avoid indefinite waiting                  |
-| Avoid nested locks                           | Keep synchronized blocks short & separate |
-| Detect with thread dumps or profilers        | Use tools like VisualVM or JConsole       |
 
+| Tip                                         | Description                              |
+| ------------------------------------------- | ---------------------------------------- |
+| Lock in same order                          | Fixed global lock order                  |
+| tryLock(timeout) with ReentrantLock         | Avoid infinite wait                      |
+| Avoid nested locks when possible            | Keep synchronized sections short         |
+| Detect via thread dump                      | jstack / VisualVM / JConsole             |
+
+---
 
 🧪 Summary
-| Feature    | MySQL Deadlock                     | Java Deadlock                         |
-| ---------- | ---------------------------------- | ------------------------------------- |
-| Cause      | Two transactions waiting for locks | Two threads holding each other’s lock |
-| Error      | MySQL error 1213                   | App hangs or freezes                  |
-| Prevention | Lock order, short TXs, retries     | Lock order, timeouts, no nesting      |
-| Detection  | MySQL logs                         | Thread dump, profilers                |
+
+| Feature    | MySQL Deadlock                          | Java Deadlock                            |
+| ---------- | --------------------------------------- | ---------------------------------------- |
+| Cause      | Transactions wait on each other’s rows  | Threads wait on each other’s locks       |
+| Error      | ERROR 1213 — one TX rolled back         | Usually hangs (no automatic exception)   |
+| Prevention | Same lock order, short TX, retry        | Same lock order, timeouts, less nesting  |
+| Detection  | InnoDB / MySQL logs                     | Thread dump, profilers                   |
+
+💡 Interview one-liner:
+Deadlock = circular wait for locks. Prevent with consistent lock ordering; MySQL auto-detects and rolls back one TX, Java usually hangs until you dump/fix threads.

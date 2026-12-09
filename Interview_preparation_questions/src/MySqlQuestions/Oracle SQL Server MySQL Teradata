@@ -1,0 +1,125 @@
+Oracle, SQL Server, MySQL, Teradata (DBA interview map)
+
+JD: Database Administration experience in Oracle, Teradata,
+Microsoft SQL Server, or MySQL + strong SQL + ETL + optimization.
+
+
+────────────────────────────────────────
+One-line identities
+
+| Engine            | Typical use                              |
+| ----------------- | ---------------------------------------- |
+| MySQL             | Web/apps, open-source OLTP, replicas     |
+| Microsoft SQL Server | Enterprise Windows/.NET shops, BI (SSIS/SSRS) |
+| Oracle Database   | Large enterprise OLTP, RAC, RMAN, PL/SQL |
+| Teradata          | Large-scale data warehousing / analytics |
+
+
+────────────────────────────────────────
+Shared DBA skills (transfer across all)
+
+- SQL querying & tuning (joins, aggregates, window functions)
+- Backup / restore & recovery concepts
+- Users, roles, privileges
+- Indexes, statistics, execution plans
+- Transactions / locking / isolation
+- Monitoring space, sessions, waits
+- ETL awareness and data movement between platforms
+
+Interview tip: emphasize transferable fundamentals, then name product specifics.
+
+
+────────────────────────────────────────
+MySQL highlights
+
+- Engines: InnoDB (default transactional) vs others
+- Binary log replication; GTID; Group Replication / InnoDB Cluster
+- Tools: mysqldump, XtraBackup, PERFORMANCE_SCHEMA, slow query log
+- SQL dialect: LIMIT, AUTO_INCREMENT, backticks optional style
+
+See also: MySql Engines, Database Replication and Clustering
+
+
+────────────────────────────────────────
+Microsoft SQL Server highlights
+
+- Always On Availability Groups / Failover Cluster Instances
+- BACKUP DATABASE / RESTORE; full + diff + log backups (PITR)
+- T-SQL; Identity; schemas; DMVs for tuning
+- SSIS for ETL; Agent jobs for scheduling
+- Execution plans in SSMS; indexes + statistics maintenance
+
+
+────────────────────────────────────────
+Oracle Database highlights
+
+- Tablespaces, redo/undo, listeners
+- RMAN backups; Data Guard for DR; RAC clustering
+- Sequences; rich privilege model; AWR/ASH performance views
+- PL/SQL stored logic
+- SQL*Plus / SQL Developer; EXPLAIN PLAN / DBMS_XPLAN
+
+
+────────────────────────────────────────
+Teradata highlights
+
+- Built for MPP analytical / warehouse workloads
+- Parallel processing across AMPs
+- Strong for large scans/aggregations vs classic OLTP
+- Often paired with ETL into EDW; SQL for analytics
+- Interview angle: warehouse modelling + performance of large joins/aggregates
+
+
+────────────────────────────────────────
+SQL dialect gotchas when migrating / integrating
+
+| Task            | MySQL                | SQL Server              | Oracle                     |
+| --------------- | -------------------- | ----------------------- | -------------------------- |
+| Limit rows      | LIMIT n              | TOP n / OFFSET FETCH    | FETCH FIRST n ROWS ONLY    |
+| String concat   | CONCAT / \| \|*      | + / CONCAT              | \|\|                       |
+| Autonumber      | AUTO_INCREMENT       | IDENTITY                | SEQUENCE / IDENTITY        |
+| Upsert style    | INSERT ... ON DUPLICATE | MERGE                 | MERGE                      |
+| Current time    | NOW()                | GETDATE() / SYSDATETIME | SYSDATE / SYSTIMESTAMP     |
+
+*MySQL \|\| depends on mode (PIPES_AS_CONCAT).
+
+This is why ETL type-mapping and SQL rewrite matter in cross-platform work.
+
+
+────────────────────────────────────────
+Certifications (JD: preferred)
+
+Examples people mention (any relevant helps):
+  - Oracle: OCA / OCP
+  - Microsoft: Azure / SQL Server DBA-related certs
+  - MySQL: Oracle MySQL Database Administrator
+  - Teradata Vantage certifications
+
+Don’t invent certs you don’t have — speak to real admin tasks instead.
+
+
+────────────────────────────────────────
+Common interview Q&A
+
+Q: Have you only used MySQL — can you still do Oracle/SQL Server DBA?
+A: Core skills transfer (backup/recovery, security, SQL tuning, HA concepts).
+   I’d map product tools (RMAN vs BACKUP vs XtraBackup) and learn dialect/ops specifics quickly.
+
+Q: Why list Teradata with OLTP engines?
+A: Teradata is warehouse/analytics oriented; still needs modelling, SQL, ETL,
+   monitoring, and performance work — complementary to transactional DBs.
+
+Q: How do you migrate between engines?
+A: Inventory objects, map types/constraints, ETL/load with validation,
+   rewrite SQL/procs, cutover with rollback plan.
+   See → ETL Processes and Data Integration
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Oracle, SQL Server, and MySQL are common OLTP/enterprise RDBMS platforms;
+Teradata is typically for large-scale warehousing. DBA work across them shares
+SQL, backups, security, monitoring, HA, and tuning — while tools differ
+(RMAN, Always On, InnoDB replication, MPP warehouse ops). Cross-platform ETL
+and dialect awareness are key when integrating or migrating.

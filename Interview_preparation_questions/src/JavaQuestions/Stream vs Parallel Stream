@@ -1,0 +1,122 @@
+Stream vs Parallel Stream in Java
+
+Simple idea:
+  stream()         → process items one by one (usually single thread)
+  parallelStream() → split work across multiple threads (ForkJoinPool)
+
+Same API (map/filter/collect) — different execution style.
+
+────────────────────────────────────────
+🔹 Sequential Stream
+
+list.stream()
+    .filter(n -> n % 2 == 0)
+    .map(n -> n * n)
+    .toList();
+
+- Runs on the calling thread (normally)
+- Order is predictable for ordered sources (List)
+- Less overhead
+- Best for small/medium data or when order/side effects matter
+
+
+────────────────────────────────────────
+🔹 Parallel Stream
+
+list.parallelStream()
+// or list.stream().parallel()
+    .filter(n -> n % 2 == 0)
+    .map(n -> n * n)
+    .toList();
+
+- Splits data into chunks
+- Processes chunks on common ForkJoinPool threads
+- Can be faster for large CPU-heavy work
+- More overhead; not always faster
+
+
+────────────────────────────────────────
+🔹 Tiny example to feel the difference
+
+List.of(1, 2, 3, 4, 5, 6).stream()
+    .forEach(n -> System.out.print(n + " "));
+// usually: 1 2 3 4 5 6  (order preserved)
+
+List.of(1, 2, 3, 4, 5, 6).parallelStream()
+    .forEach(n -> System.out.print(n + " "));
+// may print: 3 1 5 2 6 4  (order NOT guaranteed with forEach)
+
+Want ordered parallel output?
+  use forEachOrdered(...) — may reduce parallel benefit
+
+
+────────────────────────────────────────
+🔹 Comparison table
+
+| Point              | stream()                         | parallelStream()                          |
+| ------------------ | -------------------------------- | ----------------------------------------- |
+| Threads            | Mostly 1                         | Multiple (ForkJoinPool.commonPool())      |
+| Speed              | Fine for normal lists            | Maybe faster for BIG + CPU-heavy work     |
+| Order              | Stable for ordered sources       | Can break with forEach / some ops         |
+| Overhead           | Low                              | Higher (split/merge threads)              |
+| Side effects       | Easier to reason                 | Dangerous if shared mutable state         |
+| Debugging          | Easier                           | Harder                                    |
+| Best for           | Most business code               | Large independent CPU tasks               |
+
+
+────────────────────────────────────────
+🔹 When to use parallelStream?
+
+Use when ALL are true (rough rule):
+  1) Large dataset (thousands/millions — measure!)
+  2) Each element work is CPU-heavy (not tiny)
+  3) Operations are independent (no shared mutable vars)
+  4) You measured a real speedup
+
+Avoid when:
+  - Small lists (overhead > benefit)
+  - I/O bound work (DB/HTTP) — use proper async/thread pool instead
+  - Need strict encounter order + side effects
+  - Updating shared non-thread-safe collections inside map/forEach
+  - Running inside request threads already under load (commonPool contention)
+
+
+────────────────────────────────────────
+🔹 Interview traps
+
+Q: Is parallelStream always faster?
+A: No. Often slower on small data because of thread overhead.
+
+Q: Which pool does it use?
+A: ForkJoinPool.commonPool() by default (shared JVM-wide).
+
+Q: Are collect / reduce safe?
+A: Prefer collectors/reducers that don’t mutate shared state.
+   Bad: parallel forEach adding into a normal ArrayList.
+   Good: collect(Collectors.toList()) / toConcurrentMap when needed.
+
+Q: stream().parallel() vs parallelStream()?
+A: Same idea — both make a parallel stream.
+
+
+────────────────────────────────────────
+🔹 Code: good vs bad parallel
+
+// BAD — race on shared list
+List<Integer> out = new ArrayList<>();
+list.parallelStream().forEach(out::add);  // not thread-safe
+
+// GOOD
+List<Integer> out = list.parallelStream()
+        .filter(n -> n > 10)
+        .toList();
+
+
+────────────────────────────────────────
+⭐ Interview answer (30 seconds)
+
+“A normal stream processes elements sequentially, usually on one thread.
+A parallel stream splits the work across ForkJoinPool threads.
+Same Stream API, but parallel can help only for large CPU-heavy independent tasks.
+It’s not always faster — measure first — and avoid shared mutable state because of race conditions.
+For most Spring Boot business APIs, sequential stream is the safer default.”

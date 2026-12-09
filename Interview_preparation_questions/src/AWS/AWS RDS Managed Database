@@ -1,0 +1,230 @@
+AWS RDS — Managed Database (Interview Notes)
+
+Related: `S3 Bucket Basics`, `S3 Large File Upload Spring Boot`
+
+────────────────────────────────────────
+🔹 What is RDS?
+
+RDS = Relational Database Service
+AWS fully managed relational database in the cloud.
+
+You get a database engine (MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2…)
+without managing the OS, patching, backups plumbing, or hardware yourself.
+
+Simple idea:
+  You choose engine + size + storage → AWS runs/operates the DB
+  You focus on schema, queries, and app connection (JDBC / Spring Data)
+
+
+────────────────────────────────────────
+🔹 Why “managed”?
+
+AWS handles (typical):
+  - Provisioning / hardware
+  - OS & DB engine patching (with maintenance windows)
+  - Automated backups & point-in-time recovery
+  - Multi-AZ failover option  //Multi-AZ = Multiple Availability Zones.
+  - Monitoring (CloudWatch metrics)
+  - Storage scaling (within limits)
+
+You still own:
+  - Schema design, indexes, SQL quality
+  - App connection pooling / timeouts
+  - Security: IAM, security groups, users/grants
+  - Choosing right instance size / storage / Multi-AZ
+
+
+────────────────────────────────────────
+🔹 RDS vs EC2 self-managed DB
+
+| Point              | RDS                              | DB on EC2                        |
+| ------------------ | -------------------------------- | -------------------------------- |
+| Ops burden         | Low (AWS manages infra)          | High (you manage everything)     |
+| Backups / patching | Built-in                         | DIY                              |
+| Failover           | Multi-AZ easy                    | You build HA                     |
+| Control            | Less OS-level control            | Full OS/root control             |
+| Best for           | Most production apps             | Special custom DB needs          |
+
+Interview line:
+  “RDS is managed relational DB — less ops than installing MySQL on EC2.”
+
+
+────────────────────────────────────────
+🔹 Supported engines (know the list)
+
+- Amazon Aurora (MySQL / PostgreSQL compatible) — AWS’s cloud-optimized engine
+- MySQL
+- MariaDB
+- PostgreSQL
+- Oracle
+- Microsoft SQL Server
+- IBM Db2
+
+For your stack: MySQL / MariaDB on RDS is the natural fit.
+
+
+────────────────────────────────────────
+🔹 Key concepts
+
+1) DB Instance
+   Running DB environment (compute + storage + engine)
+
+2) Endpoint
+   Hostname apps connect to (JDBC URL host)
+
+3) Multi-AZ (Multiple Availability Zones) — see detailed section below
+
+4) Read Replicas
+   Async copies for read scaling / reporting
+   Can be cross-region
+
+5) Storage
+   Usually gp3/gp2 or io1/io2 (engine/version dependent)
+   Auto-scaling storage option available
+
+6) Backups
+   Automated backups + manual snapshots
+   Point-in-time restore within retention window
+
+7) Parameter / Option groups
+   Tune engine settings (e.g. max_connections, timezone)
+
+8) Security
+   Runs in VPC
+   Security groups control who can reach port (3306 MySQL, etc.)
+   Encryption at rest (KMS) + in transit (SSL/TLS)
+   IAM DB auth (optional, engine-dependent)
+
+
+────────────────────────────────────────
+🔹 What does Multi-AZ mean?
+
+Multi-AZ = Multiple Availability Zones.
+
+An Availability Zone (AZ) is an isolated data-center location inside an AWS Region
+(e.g. `ap-south-1a`, `ap-south-1b`).
+
+In RDS Multi-AZ:
+  - Primary DB runs in one AZ
+  - AWS keeps a synchronous standby copy in another AZ (same region)
+  - If primary fails (instance/AZ issue), RDS automatically fails over to standby
+  - App usually keeps the same DB endpoint; DNS switches under the hood
+
+```text
+Region (e.g. ap-south-1)
+  AZ-A: Primary DB  ──sync replication──►  AZ-B: Standby DB
+                      failover ↑
+```
+
+Purpose: high availability / resilience inside a region.
+NOT for extra read throughput (standby is not a general read replica for your app).
+
+What you get:
+  - Automatic failover (typically about a minute-ish; depends on scenario)
+  - Less downtime during AZ failure / some maintenance cases
+  - Sync standby → no async lag like read replicas
+
+What you don’t get from Multi-AZ alone:
+  - More read capacity (use Read Replicas / Aurora readers)
+  - Cross-region DR by itself (use cross-region replica / backup strategy)
+
+Interview one-liner:
+  “Multi-AZ means primary + sync standby in another AZ for automatic failover HA.”
+
+
+────────────────────────────────────────
+🔹 Multi-AZ vs Read Replica (common trap)
+
+| Feature        | Multi-AZ                         | Read Replica                      |
+| -------------- | -------------------------------- | --------------------------------- |
+| Purpose        | High availability / failover     | Read scalability / offload reads  |
+| Sync           | Sync standby                     | Async replication                 |
+| App use        | Same primary endpoint (failover) | Separate reader endpoint(s)       |
+| Writes         | Only primary                     | Replica is read-only              |
+
+Don’t say: “Multi-AZ gives more read throughput.”
+That’s read replicas (or Aurora readers).
+
+
+────────────────────────────────────────
+🔹 Aurora (quick)
+
+Amazon Aurora = RDS family, cloud-native MySQL/PostgreSQL compatible.
+Often higher performance / storage auto-grows / faster failover.
+Use when you need Aurora features; plain RDS MySQL/MariaDB is still very common.
+
+
+────────────────────────────────────────
+🔹 Spring Boot connection (practical)
+
+application.yml idea:
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://mydb.xxxxx.ap-south-1.rds.amazonaws.com:3306/appdb?useSSL=true&requireSSL=true
+    username: app_user
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+```
+
+Tips:
+  - Prefer secrets from env / Secrets Manager / Parameter Store — not hardcoded
+  - Open RDS security group only to app SG (EC2/ECS/EKS), not 0.0.0.0/0
+  - Use connection pooling (HikariCP default in Spring Boot)
+  - Plan for failover: retries, reasonable timeouts
+
+
+────────────────────────────────────────
+🔹 Typical production checklist
+
+- Private subnet / no public access unless required
+- Security group least privilege
+- Encryption enabled
+- Automated backups + retention set
+- Multi-AZ for production HA
+- Read replica for heavy reporting (if needed)
+- Monitoring: CPU, free storage, connections, replica lag
+- Parameter group tuned for workload
+- Maintenance window defined
+
+
+────────────────────────────────────────
+🔹 RDS vs S3 (don’t confuse)
+
+| Service | Type                 | Use for                          |
+| ------- | -------------------- | -------------------------------- |
+| RDS     | Managed relational DB| Tables, transactions, ACID       |
+| S3      | Object storage       | Files, backups dumps, data lake  |
+
+Apps often use both: metadata in RDS, files in S3.
+
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What is AWS RDS?
+A: Fully managed relational database service — AWS handles infra, backups,
+   patching; you use engines like MySQL/PostgreSQL/MariaDB via endpoint.
+
+Q: What does Multi-AZ mean?
+A: Multiple Availability Zones — primary DB in one AZ, sync standby in another;
+   automatic failover for high availability. Same endpoint for the app.
+
+Q: Multi-AZ vs Read Replica?
+A: Multi-AZ = HA/failover. Read Replica = scale reads / reporting.
+
+Q: Why RDS over EC2 MySQL?
+A: Less operational work, built-in backups, easier HA, managed patching.
+
+Q: How does Spring Boot talk to RDS?
+A: Same as any MySQL/MariaDB — JDBC URL to RDS endpoint + credentials + pool.
+
+
+────────────────────────────────────────
+🎤 Short Interview Answer
+
+AWS RDS is a managed relational database service. You pick an engine
+(MySQL, MariaDB, PostgreSQL, etc.), and AWS manages provisioning, backups,
+and patching. Use Multi-AZ for high availability and read replicas for
+read scaling. Apps connect via the RDS endpoint (e.g. Spring Boot JDBC/Hikari).

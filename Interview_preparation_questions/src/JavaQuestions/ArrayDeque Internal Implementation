@@ -1,0 +1,294 @@
+ArrayDeque — What it is + Internal Implementation
+
+What is ArrayDeque?
+
+ArrayDeque = resizable-array implementation of Deque (Double-Ended Queue).
+You can add/remove from BOTH ends efficiently.
+
+It can be used as:
+  - Queue  (FIFO)  → offer/poll/peek at ends
+  - Stack  (LIFO)  → push/pop/peek
+  - Deque          → operate on both ends
+
+Package: java.util.ArrayDeque
+Implements: Deque → Queue → Collection
+
+Why preferred?
+  - Faster than Stack (Stack is synchronized, legacy)
+  - Usually faster than LinkedList as Queue/Deque (better locality, no node objects)
+  - No capacity limit in practice (grows as needed)
+  - null NOT allowed
+
+
+────────────────────────────────────────
+Internal implementation (core idea)
+
+ArrayDeque is a circular array (ring buffer).
+
+Main fields (conceptually):
+  - Object[] elements   → the backing array
+  - int head            → index of first element
+  - int tail            → index of next empty slot AFTER last element
+
+Elements live in the range from head (inclusive) to tail (exclusive),
+wrapping around the end of the array when needed.
+
+Example (capacity 8):
+
+  indexes:  0  1  2  3  4  5  6  7
+  values:   -  -  A  B  C  -  -  -
+                 ^head    ^tail
+
+  head=2, tail=5
+  deque content = A, B, C
+
+
+────────────────────────────────────────
+🌀 HOW “CIRCULAR” WORKS (simple explanation)
+
+Think of the array as a CLOCK / RING, not a straight line.
+
+  Normal array feeling:   [0][1][2][3][4][5]   → ends at last index
+
+  Circular feeling:       after last index, NEXT index becomes 0 again
+
+        0
+     7     1
+   6         2
+     5     3
+        4
+
+So index movement is like walking around a circle:
+  ... → 5 → 6 → 7 → 0 → 1 → 2 → ...
+
+
+Problem WITHOUT circular (why we need it)
+
+Suppose capacity = 5, we use it as a Queue:
+
+Step: offer A, B, C
+  [ A | B | C | - | - ]
+    ^head         ^tail
+
+Step: poll() twice (remove A, B)
+  WITHOUT circular / without shifting:
+  [ - | - | C | - | - ]
+            ^h  ^t
+
+Now free slots are at the FRONT, but tail is stuck near the end.
+If we keep adding only at the end, we soon say “full” even though
+slots 0 and 1 are empty. Waste!
+
+Fix options:
+  1) Shift all elements left after every poll → O(n) ❌ slow
+  2) Circular wrap: when tail reaches end, put next item at index 0 ✅
+
+
+────────────────────────────────────────
+🎬 STEP-BY-STEP (capacity 5) — this is the “aha” moment
+
+Empty:
+  indexes:  0   1   2   3   4
+  values:   -   -   -   -   -
+            ^head
+            ^tail
+  (empty when head == tail)
+
+
+1️⃣ offer("A")  → put at tail, then move tail RIGHT
+  [ A | - | - | - | - ]
+    ^h  ^t
+  content = A
+
+
+2️⃣ offer("B"), offer("C")
+  [ A | B | C | - | - ]
+    ^h        ^t
+  content = A, B, C
+
+
+3️⃣ poll()  → remove head (A), move head RIGHT
+  [ - | B | C | - | - ]
+        ^h    ^t
+  content = B, C
+  (slot 0 is free — we did NOT shift B,C left)
+
+
+4️⃣ poll() again
+  [ - | - | C | - | - ]
+            ^h  ^t
+  content = C
+
+
+5️⃣ offer("D"), offer("E")
+  [ - | - | C | D | E ]
+            ^h        ^t   ← tail wants to go to index 5…
+
+
+6️⃣ WRAP HAPPENS HERE
+  Next index after 4 is NOT 5 (out of bounds).
+  Circular rule: next = 0
+
+  offer("F") → put F at index 0, move tail to 1
+
+  [ F | - | C | D | E ]
+    ^t      ^h
+
+  Logical order starts at head, then wraps:
+    head=2 → C, D, E, then wrap to 0 → F
+    content = C, D, E, F
+
+  Physical array looks “split”, but logically it is still one queue.
+
+
+7️⃣ One more poll()
+  remove C, head moves 2 → 3
+
+  [ F | - | - | D | E ]
+    ^t          ^h
+  content = D, E, F
+
+
+Key idea in one line:
+  Circular = head/tail indexes wrap around to 0 when they pass the last slot,
+  so empty space at the front can be reused WITHOUT shifting elements.
+
+
+────────────────────────────────────────
+Why circular? (performance)
+
+If we always used a normal array and removed from front by shifting,
+removeFirst would be O(n).
+
+Circular design:
+  - removeFirst → just move head forward (O(1))
+  - addLast     → put at tail, move tail forward (O(1))
+  - When index goes past end → wrap to 0 with bit mask
+
+Because capacity is always a power of 2, wrapping is:
+  index = (index + 1) & (elements.length - 1)
+
+Example capacity 8 → mask = 7
+  (7 + 1) & 7 = 8 & 7 = 0   ← wrap!
+  (0 + 1) & 7 = 1
+
+No modulo (%) needed → faster.
+
+
+────────────────────────────────────────
+Key operations (all amortized O(1))
+
+addFirst / offerFirst(x)
+  - head moves one step LEFT (circular)
+  - store x at new head
+
+addLast / offerLast(x)   (also used by offer/add for Queue)
+  - store x at tail
+  - tail moves one step RIGHT
+
+removeFirst / pollFirst()
+  - read elements[head]
+  - set slot null (help GC)
+  - head moves RIGHT
+
+removeLast / pollLast()
+  - tail moves LEFT
+  - read that slot, set null
+
+peekFirst / peekLast
+  - read without moving head/tail
+
+Queue style mapping:
+  offer(e) → offerLast(e)
+  poll()   → pollFirst()
+  peek()   → peekFirst()
+
+Stack style mapping:
+  push(e)  → addFirst(e)
+  pop()    → removeFirst()
+  peek()   → peekFirst()
+
+
+────────────────────────────────────────
+Growth / resize
+
+If array becomes full (head == tail after insert attempt / space exhausted):
+  - allocate a larger array (usually double capacity)
+  - copy elements in proper order into new array
+  - reset head/tail
+  - capacity stays power of 2
+
+Amortized O(1) for add because resize is rare.
+
+
+────────────────────────────────────────
+Visual: wrap-around
+
+Capacity 8, after many addLast + removeFirst:
+
+  indexes:  0  1  2  3  4  5  6  7
+  values:   F  G  -  -  -  -  D  E
+            ^tail              ^head
+
+  head=6, tail=2
+  order = D, E, F, G  (starts at head, wraps to 0, stops before tail)
+
+
+────────────────────────────────────────
+Important rules / interview points
+
+1) Backed by circular Object[] + head + tail
+2) Ends operations are O(1) amortized
+3) null elements forbidden → NullPointerException
+4) Not thread-safe (use ConcurrentLinkedDeque / locking if needed)
+5) Iterator is fail-fast
+6) Better default Queue than LinkedList for most single-threaded cases
+7) Better Stack replacement than java.util.Stack
+8) No random index access API like ArrayList.get(i) as primary use
+   (it is not a List). There is no efficient indexed get in Deque API.
+
+
+────────────────────────────────────────
+ArrayDeque vs LinkedList vs ArrayList
+
+| Point              | ArrayDeque              | LinkedList                 | ArrayList            |
+| ------------------ | ----------------------- | -------------------------- | -------------------- |
+| Structure          | Circular array          | Doubly linked nodes        | Dynamic array        |
+| As Queue           | Excellent               | OK, more GC/pointer cost   | Poor (remove front)  |
+| As Stack           | Excellent               | OK                         | OK with care         |
+| Memory             | Compact array           | Extra node objects         | Compact array        |
+| null allowed       | No                      | Yes                        | Yes                  |
+| Random access      | Not a List              | Slow                       | Fast get(i)          |
+| Thread-safe        | No                      | No                         | No                   |
+
+
+────────────────────────────────────────
+Simple example
+
+ArrayDeque<String> dq = new ArrayDeque<>();
+
+// as queue
+dq.offer("A");
+dq.offer("B");
+dq.poll();                 // A
+
+// as deque
+dq.addFirst("X");
+dq.addLast("Y");
+dq.pollFirst();            // X
+dq.pollLast();             // Y
+
+// as stack
+dq.push("1");
+dq.push("2");
+dq.pop();                  // 2
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+ArrayDeque is a resizable circular-array Deque. It stores elements in an Object[]
+with head and tail indexes that wrap around (power-of-two capacity + bit mask).
+That makes add/remove at both ends amortized O(1). It forbids null, is not
+thread-safe, and is usually preferred over LinkedList as a Queue and over Stack
+as a LIFO structure.

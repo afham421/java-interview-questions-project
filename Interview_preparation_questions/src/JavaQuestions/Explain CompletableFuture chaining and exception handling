@@ -1,73 +1,55 @@
 Explain CompletableFuture chaining and exception handling
 
-CompletableFuture is used to run tasks asynchronously and then perform additional operations when the previous task completes.
+CompletableFuture runs tasks asynchronously, then continues with more work when the previous stage completes.
+
+---
 
 1. Basic chaining
-CompletableFuture.supplyAsync(() -> {
-    return "Afham";
-})
-.thenApply(name -> {
-    return "Hello " + name;
-})
-.thenAccept(result -> {
-    System.out.println(result);
-});
+
+CompletableFuture.supplyAsync(() -> "Afham")
+    .thenApply(name -> "Hello " + name)
+    .thenAccept(System.out::println);
 
 Flow:
+supplyAsync → "Afham" → thenApply → "Hello Afham" → thenAccept → print
 
-supplyAsync()
-     ↓
-  "Afham"
-     ↓
-thenApply()
-     ↓
-"Hello Afham"
-     ↓
-thenAccept()
-     ↓
-print
-2. thenApply() vs thenAccept() vs thenRun()
-| Method         | Input           | Returns          | Use            |
-| -------------- | --------------- | ---------------- | -------------- |
-| `thenApply()`  | Previous result | New result       | Transform data |
-| `thenAccept()` | Previous result | Nothing (`void`) | Consume result |
-| `thenRun()`    | Nothing         | Nothing          | Run an action  |
+---
 
+2. thenApply vs thenAccept vs thenRun
 
-Example:
+| Method        | Input           | Returns     | Use            |
+| ------------- | --------------- | ----------- | -------------- |
+| thenApply()   | Previous result | New result  | Transform data |
+| thenAccept()  | Previous result | void        | Consume result |
+| thenRun()     | Nothing         | void        | Side action    |
 
 CompletableFuture.supplyAsync(() -> 10)
-    .thenApply(x -> x * 2)       // 20
+    .thenApply(x -> x * 2)                 // 20
     .thenAccept(x -> System.out.println(x));
-3. Chaining asynchronous operations
 
-Suppose API-1 returns a user ID, then API-2 gets the user's orders.
+---
+
+3. thenCompose — chain another async call (flatten)
+
+Use when next step also returns a CompletableFuture (dependent async call).
 
 CompletableFuture<User> userFuture =
-        CompletableFuture.supplyAsync(() -> getUser());
+    CompletableFuture.supplyAsync(() -> getUser());
 
 CompletableFuture<List<Order>> ordersFuture =
-        userFuture.thenCompose(user ->
-            CompletableFuture.supplyAsync(() -> getOrders(user.getId()))
-        );
+    userFuture.thenCompose(user ->
+        CompletableFuture.supplyAsync(() -> getOrders(user.getId()))
+    );
 
-Here thenCompose() is useful when the next operation also returns a CompletableFuture.
-
-Without thenCompose():
-
-CompletableFuture<CompletableFuture<List<Order>>>
-
-With thenCompose():
-
-CompletableFuture<List<Order>>
+Without thenCompose → CompletableFuture<CompletableFuture<List<Order>>>
+With thenCompose    → CompletableFuture<List<Order>>
 
 Interview line:
+thenApply transforms a value; thenCompose chains another async operation and flattens nested futures.
 
-thenApply() transforms a result, while thenCompose() is used to chain another asynchronous operation and avoid nested CompletableFuture.
+---
 
-4. Combining independent tasks
-
-If two tasks are independent, we can execute them in parallel:
+4. thenCombine — independent tasks in parallel
 
 CompletableFuture<String> user =
     CompletableFuture.supplyAsync(() -> getUser());
@@ -76,88 +58,65 @@ CompletableFuture<String> orders =
     CompletableFuture.supplyAsync(() -> getOrders());
 
 CompletableFuture<String> result =
-    user.thenCombine(orders,
-        (u, o) -> u + " has " + o + " orders");
+    user.thenCombine(orders, (u, o) -> u + " has " + o + " orders");
 
-Flow:
+Also useful:
+- allOf(...) → wait for all
+- anyOf(...) → first completed
 
-             ┌── getUser() ────┐
-Start ───────┤                  ├── thenCombine() → result
-             └── getOrders() ──┘
+---
+
 Exception Handling
 
-CompletableFuture provides methods specifically for handling exceptions.
-
-5. exceptionally()
-
-Used to provide a fallback value when an exception occurs.
+5. exceptionally() — fallback on failure only
 
 CompletableFuture<String> future =
     CompletableFuture.supplyAsync(() -> {
-        if (true) {
-            throw new RuntimeException("Something went wrong");
-        }
-        return "Success";
+        throw new RuntimeException("Something went wrong");
     })
     .exceptionally(ex -> {
         System.out.println(ex.getMessage());
         return "Fallback";
     });
 
-Result:
+Exception → exceptionally → "Fallback"
 
-Exception
-   ↓
-exceptionally()
-   ↓
-"Fallback"
-6. handle()
+6. handle() — success AND failure (can transform)
 
-handle() executes whether the operation succeeds or fails.
+CompletableFuture.supplyAsync(() -> "Success")
+    .handle((result, ex) -> ex != null ? "Failed" : result);
 
-CompletableFuture<String> future =
-    CompletableFuture.supplyAsync(() -> "Success")
-        .handle((result, exception) -> {
+7. whenComplete() — observe only (logging/cleanup)
 
-            if (exception != null) {
-                return "Failed";
-            }
+CompletableFuture.supplyAsync(() -> "Success")
+    .whenComplete((result, ex) -> {
+        if (ex != null) System.out.println("Error: " + ex);
+        else System.out.println("Result: " + result);
+    });
+// does not replace the result (unless you throw)
 
-            return result;
-        });
+---
 
-Think:
-
-             ┌── success → result
-Future ──────┤
-             └── failure → exception
-                    ↓
-                 handle()
-7. whenComplete()
-
-Used when you want to perform logging/cleanup but don't want to change the result.
-
-CompletableFuture<String> future =
-    CompletableFuture.supplyAsync(() -> "Success")
-        .whenComplete((result, exception) -> {
-
-            if (exception != null) {
-                System.out.println("Error: " + exception);
-            } else {
-                System.out.println("Result: " + result);
-            }
-        });
 Key difference
-exceptionally()
-    → handles exception and can provide replacement result
 
-handle()
-    → handles success AND exception and can transform result
+| Method          | On success | On failure | Changes result?      |
+| --------------- | ---------- | ---------- | -------------------- |
+| exceptionally() | skipped    | yes        | yes (fallback)       |
+| handle()        | yes        | yes        | yes (you decide)     |
+| whenComplete()  | yes        | yes        | no (observe only)    |
 
-whenComplete()
-    → observes success/exception, normally for logging/cleanup
+---
+
+💡 Extra interview tips
+- *Async variants (thenApplyAsync, etc.) can run on another thread/executor
+- Default supplyAsync uses ForkJoinPool.commonPool() — pass custom Executor for production
+- get() checked + can block; join() unchecked (CompletionException)
+- Exceptions inside stages are often wrapped in CompletionException when retrieved
+
+---
+
 ⭐ Interview answer
-
-CompletableFuture chaining allows us to execute asynchronous operations sequentially or combine independent operations using methods like thenApply,
-thenCompose, and thenCombine. For exception handling, exceptionally provides a fallback, handle processes both success and failure and can transform the result,
-while whenComplete is mainly used for logging or cleanup without changing the result.
+CompletableFuture chaining runs async stages with thenApply / thenAccept / thenRun,
+uses thenCompose for dependent async calls (flatten), and thenCombine/allOf for parallel work.
+For errors: exceptionally gives a fallback, handle covers success+failure and can transform,
+whenComplete is for logging/cleanup without changing the result.

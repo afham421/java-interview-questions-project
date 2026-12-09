@@ -1,0 +1,159 @@
+What are Pointcuts? (Spring AOP)
+
+Related: `How AOP Automatically Logs Method Calls`, `Why can self-invocation bypass Spring AOP`
+
+────────────────────────────────────────
+🔹 Pointcut (simple definition)
+
+A **pointcut** is an expression that tells Spring **which join points** (usually which methods)
+the advice should apply to.
+
+Advice  = WHAT extra code to run (log, security, timing)
+Pointcut = WHERE to run it (which methods/classes)
+
+One-liner:
+  Pointcut = “filter / matcher for methods” that AOP will intercept.
+
+
+────────────────────────────────────────
+🔹 Related terms (don’t mix them)
+
+| Term       | Meaning                                              | Example                          |
+| ---------- | ---------------------------------------------------- | -------------------------------- |
+| Join Point | A point in execution you *could* intercept           | A method call                    |
+| Pointcut   | Expression selecting join points                     | `execution(* com.app..*Service.*(..))` |
+| Advice     | Code that runs at those join points                  | `@Before`, `@Around`             |
+| Aspect     | Class that holds pointcuts + advice (`@Aspect`)      | `LoggingAspect`                  |
+| Weaving    | Linking aspect to target                             | Spring creates a proxy           |
+
+Spring AOP (proxy-based) mainly supports **method execution** join points
+(not every possible join point AspectJ supports, like field access).
+
+
+────────────────────────────────────────
+🔹 Example
+
+@Aspect
+@Component
+public class LoggingAspect {
+
+    // POINTCUT: which methods?
+    @Pointcut("execution(* com.app.service.*.*(..))")
+    public void serviceMethods() {}
+
+    // ADVICE: what to do + attach pointcut
+    @Before("serviceMethods()")
+    public void logBefore(JoinPoint jp) {
+        System.out.println("Calling: " + jp.getSignature());
+    }
+}
+
+Or combined (pointcut inline):
+
+@Before("execution(* com.app.controller.*.*(..))")
+public void logControllers() { ... }
+
+
+────────────────────────────────────────
+🔹 Common pointcut expression types
+
+1) execution — most used (method signature)
+
+execution(modifiers? return-type declaring-type? method-name(params) throws?)
+
+Examples:
+  execution(* com.app.service.UserService.*(..))
+      → any method in UserService
+
+  execution(* com.app.service.*.*(..))
+      → any method in any class in that package
+
+  execution(* com.app..*Service.*(..))
+      → any *Service class in com.app and subpackages (`..`)
+
+  execution(public * *(..))
+      → any public method
+
+Meaning of symbols:
+  *     → any one segment (return type / name / package part)
+  ..    → any subpackages OR any number of args
+  (..)  → any arguments
+  (*)   → exactly one argument of any type
+
+
+2) within — match by type/package
+
+within(com.app.service.UserService)
+within(com.app.service..*)
+
+
+3) @annotation — methods with a custom/annotation marker
+
+@annotation(com.app.security.Audited)
+
+@Audited
+public void transfer() { ... }
+
+
+4) @within / @target — class-level annotation
+
+@within(org.springframework.stereotype.Service)
+
+
+5) bean — by Spring bean name
+
+bean(userService)
+bean(*Service)
+
+
+6) Combine with && || !
+
+@Around("serviceMethods() && !execution(* com.app.service.InternalService.*(..))")
+
+
+────────────────────────────────────────
+🔹 @Pointcut reuse (best practice)
+
+@Pointcut("execution(* com.app.web..*(..))")
+public void webLayer() {}
+
+@Pointcut("@annotation(org.springframework.web.bind.annotation.GetMapping)")
+public void getApis() {}
+
+@Before("webLayer() && getApis()")
+public void beforeGets() { ... }
+
+Name the pointcut method → reuse in many advices.
+
+
+────────────────────────────────────────
+🔹 Advice + pointcut together
+
+| Advice     | When it runs                          |
+| ---------- | ------------------------------------- |
+| @Before    | Before method                         |
+| @After     | After method (success or fail)        |
+| @AfterReturning | After success only               |
+| @AfterThrowing  | After exception only             |
+| @Around    | Around (can skip/proceed/change result) |
+
+
+────────────────────────────────────────
+🔹 Interview traps
+
+Q: Pointcut vs Join Point?
+A: Join point = actual method call moment. Pointcut = expression selecting which ones.
+
+Q: Does Spring check every class one by one at runtime?
+A: At startup it creates proxies for matching beans; at runtime the proxy applies advice when those methods are called (external call via proxy).
+
+Q: Why advice didn’t run?
+A: Self-invocation (this.method() inside same class) bypasses proxy — see related note.
+
+
+────────────────────────────────────────
+⭐ Interview answer
+
+“A pointcut is an AOP expression that selects where advice should apply — usually which methods.
+Advice is the extra behavior; the pointcut is the matcher (e.g. execution(* com.app.service.*.*(..))).
+In Spring we use @Pointcut / @Before / @Around on an @Aspect class, and Spring weaves it via proxies.”

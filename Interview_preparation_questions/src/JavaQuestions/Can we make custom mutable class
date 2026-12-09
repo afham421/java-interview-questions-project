@@ -1,5 +1,7 @@
-✅ Yes, you can definitely create a custom mutable class in Java.
-Mutable means you can change the internal state (fields) of the object after it's created — just like StringBuilder.
+✅ Yes — you can create a custom mutable class in Java.
+Mutable means the object's internal state (fields) can change after creation — like StringBuilder.
+
+---
 
 📦 Example: Custom Mutable Class
 
@@ -10,29 +12,48 @@ public class Person {
         this.name = name;
     }
 
-    // Setter (allows change)
-    public void setName(String name) {
+    public void setName(String name) {  // Setter → allows change
         this.name = name;
     }
 
-    // Getter
     public String getName() {
         return name;
     }
 }
+
 ✅ Usage:
-
 Person p = new Person("Talha");
-System.out.println(p.getName());  // Output: Talha
+System.out.println(p.getName());  // Talha
 
-p.setName("Ahmed");
-System.out.println(p.getName());  // Output: Ahmed
+p.setName("Ahmed");               // state changed → mutable
+System.out.println(p.getName());  // Ahmed
+
+---
+
 🔐 To Make a Class Immutable Instead:
-Make fields private final
+1. Make class final (optional but recommended — stop subclassing)
+2. Make fields private final
+3. No setters
+4. Initialize only via constructor
+5. If a field is a mutable object (e.g. Date, List), return a defensive copy from getters
 
-No setters
+Example:
+public final class Person {
+    private final String name;
 
-Only getters
+    public Person(String name) {
+        this.name = name;
+    }
 
-Initialize fields via constructor only
+    public String getName() {
+        return name;
+    }
+}
 
+---
+
+💡 Interview Tips:
+- Mutable example: StringBuilder, ArrayList, custom class with setters
+- Immutable example: String, Integer, custom class with final fields + no setters
+- Prefer immutable objects as HashMap/HashSet keys — if key mutates after insert, lookup can break
+- Mutable classes are useful when object state needs frequent updates (builders, entities, DTOs)

@@ -1,100 +1,135 @@
-✅ 1. Static Variables (Class Variables)
-📌 Definition:
-A static variable belongs to the class rather than any instance. All instances of the class share the same copy.
+Static in Java: variables, methods, and nested classes
 
-➕ Usage:
-For constants or shared data across all instances.
+`static` means “belongs to the class,” not to a specific object.
+One shared copy for the whole class (loaded with the class → Metaspace).
 
-🧪 Example:
-java
-Copy
-Edit
+---
+
+1. Static Variables (Class Variables)
+
+Definition:
+Belong to the class. All instances share the same copy.
+
+Usage:
+Shared counters, config, constants (`static final`).
+
+Example:
+
 public class Counter {
-    static int count = 0; // static variable
+    static int count = 0; // static / class variable
 
     Counter() {
         count++;
     }
 }
-📤 Output:
-java
-Copy
-Edit
+
 Counter c1 = new Counter();
 Counter c2 = new Counter();
-System.out.println(Counter.count); // ➝ 2 (shared)
+System.out.println(Counter.count); // 2 (shared)
 
+Prefer access via class name: `Counter.count` (not `c1.count`).
 
-✅ 2. Static Methods
-📌 Definition:
-A static method belongs to the class, not an instance. It can be called without creating an object.
+---
 
-🔒 Restrictions:
-Cannot access non-static (instance) variables or methods.
+2. Static Methods
 
-Can only directly call other static methods or access static data.
+Definition:
+Belong to the class. Call without creating an object: `ClassName.method()`.
 
-🧪 Example:
-java
-Copy
-Edit
+Restrictions:
+- Cannot access instance variables/methods directly (no `this`)
+- Can only use static data / other static methods directly
+- Can access instance data only through an object reference passed in
+
+Example:
+
 public class MathUtils {
     public static int square(int x) {
         return x * x;
     }
 }
-📤 Usage:
-java
-Copy
-Edit
-int result = MathUtils.square(5); // ➝ 25
 
+int result = MathUtils.square(5); // 25
 
+---
 
-That statement is about method overriding vs. method hiding in Java.
+Overriding vs Hiding (important interview point)
 
-✅ What it means:
-Instance methods (non-static) can be overridden in subclasses.
-Static methods cannot be overridden.
-If a subclass defines a static method with the same signature, it hides the parent’s static method instead of overriding it.
-The method that gets called depends on the reference type, not the object type.
+- Instance (non-static) methods → can be **overridden** (runtime polymorphism; depends on object type)
+- Static methods → **cannot be overridden**; same signature in subclass = **method hiding**
+- Which static method runs depends on the **reference type**, not the object type
 
-
-
-✅ 3. Static Classes (Nested Static Classes)
-📌 Definition:
-Java does not allow top-level classes to be static, but you can declare a nested static class.
-
-➕ When to Use:
-When the nested class does not require access to outer class's instance.
-
-For better encapsulation or utility-style helper classes.
-
-// ❌ Invalid: Top-level class cannot be static
-static class MyClass {
+class Parent {
+    static void greet() { System.out.println("Parent"); }
+    void hello() { System.out.println("Parent hello"); }
 }
 
-🧪 Example:
-java
-Copy
-Edit
+class Child extends Parent {
+    static void greet() { System.out.println("Child"); } // hides, does not override
+    @Override
+    void hello() { System.out.println("Child hello"); }
+}
+
+Parent p = new Child();
+p.hello();  // Child hello  (overridden — object type)
+p.greet();  // Parent       (hidden — reference type)
+Child.greet(); // Child
+
+---
+
+3. Static Nested Classes
+
+Definition:
+Top-level classes cannot be `static`.
+Only nested classes can be `static`.
+
+When to use:
+Nested helper that does **not** need the outer instance.
+Better encapsulation / grouping (e.g. Builder, utility nested types).
+
+// Invalid — top-level cannot be static
+// static class MyClass { }
+
+Example:
+
 public class Outer {
+    static int classVar = 10;
+    int instanceVar = 20;
+
     static class Inner {
         void show() {
-            System.out.println("Static Inner Class");
+            System.out.println("Static nested class");
+            System.out.println(classVar);     // OK — outer static
+            // System.out.println(instanceVar); // NOT OK — needs Outer instance
         }
     }
 }
-📤 Usage:
-java
-Copy
-Edit
-Outer.Inner inner = new Outer.Inner();
-inner.show(); // ➝ Static Inner Class
-✅ Summary Table
-| Feature         | Belongs To  | Accessed With            | Can Use Instance Data? | Example Use Case      |
-| --------------- | ----------- | ------------------------ | ---------------------- | --------------------- |
-| Static Variable | Class       | `ClassName.var`          | ❌                      | Shared counter        |
-| Static Method   | Class       | `ClassName.method()`     | ❌                      | Utility functions     |
-| Static Class    | Outer Class | `Outer.Inner inner =...` | ❌                      | Nested helper classes |
 
+Outer.Inner inner = new Outer.Inner(); // no Outer object required
+inner.show();
+
+Non-static inner class (contrast):
+Needs an outer instance: `outer.new Inner()` and can access outer instance fields.
+
+---
+
+Bonus: static block
+
+Runs once when the class is loaded (before first use). Used for static initialization.
+
+static {
+    System.out.println("Class loaded");
+}
+
+---
+
+Summary
+
+| Feature          | Belongs to   | Call / create with              | Use instance data?              | Typical use              |
+| ---------------- | ------------ | ------------------------------- | ------------------------------- | ------------------------ |
+| Static variable  | Class        | `ClassName.var`                 | No (it is shared class data)    | Counter, constants       |
+| Static method    | Class        | `ClassName.method()`            | No (unless via object param)    | Utilities (`Math`, etc.) |
+| Static nested class | Outer class | `new Outer.Inner()`          | Only outer **static** members   | Helpers, builders        |
+
+⭐ Interview answer
+Static members belong to the class (one shared copy). Static methods can’t use instance state and can’t be overridden (hiding instead). Only nested classes can be static; they don’t need an outer instance and can’t touch outer instance fields directly.

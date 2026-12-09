@@ -36,9 +36,9 @@ public class Test {
     }
 }
 Output:
-
-
 Class Name: Car
+
+
 🔍 Key Differences:
 | Feature | `class`             | `Class`                                        |
 | ------- | ------------------- | ---------------------------------------------- |

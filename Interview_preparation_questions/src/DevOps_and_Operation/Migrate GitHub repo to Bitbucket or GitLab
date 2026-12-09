@@ -1,0 +1,281 @@
+Migrate Git repo to Bitbucket / GitLab
+
+Important first:
+  Git = the version control tool (stays the same)
+  GitHub / GitLab / Bitbucket = hosting platforms (remote)
+
+So “migrate from Git to Bitbucket/GitLab” usually means:
+  move repository hosting from one remote (often GitHub) to Bitbucket or GitLab.
+  History, branches, commits stay in Git — you change where `origin` points.
+
+
+────────────────────────────────────────
+High-level steps
+
+1) Inventory what you must move
+2) Create empty target project on Bitbucket/GitLab
+3) Clone / mirror source repo (full history)
+4) Push all branches + tags to new remote
+5) Migrate extras (PRs ≠ automatic, Issues, Wikis, CI, permissions)
+6) Update developer remotes / CI / deploy keys
+7) Lock or archive old repo
+8) Verify and communicate cutover
+
+
+────────────────────────────────────────
+1) Inventory (don’t skip)
+
+Decide what “done” means:
+  - Git history (commits, branches, tags) ✅ usually easy
+  - Pull/Merge requests ❌ NOT moved by plain `git push`
+    (but YES, can migrate via platform importers / APIs — see section below)
+  - Issues / boards / wikis → export/import or recreate
+  - CI pipelines (GitHub Actions → GitLab CI / Bitbucket Pipelines)
+  - Secrets, deploy keys, webhooks, protected branches
+  - Package registries, Releases/Artifacts
+  - Access control (teams, roles)
+
+Interview tip: “git push --mirror moves Git data; PRs/MRs are platform metadata and need importers/APIs.”
+
+
+────────────────────────────────────────
+2) Create target repo
+
+On GitLab or Bitbucket:
+  - Create new empty repository (no README/license if you will mirror-push)
+  - Note the clone URL (HTTPS or SSH)
+
+
+────────────────────────────────────────
+3) Full history migration (recommended: mirror)
+
+Option A — mirror clone (cleanest for full move)
+
+  git clone --mirror https://github.com/org/old-repo.git
+  cd old-repo.git
+  git remote set-url --push origin https://gitlab.com/org/new-repo.git
+  # or Bitbucket:
+  # git remote set-url --push origin https://bitbucket.org/workspace/new-repo.git
+
+  git push --mirror
+
+`--mirror` pushes:
+  - all branches
+  - all tags
+  - remote-tracking layout suitable for exact remote copy
+
+Option B — from existing local clone
+
+  git remote rename origin old-origin
+  git remote add origin https://gitlab.com/org/new-repo.git
+  git push -u origin --all
+  git push origin --tags
+
+(Mirror is better if you want refs moved more completely.)
+
+
+────────────────────────────────────────
+4) LFS / large files (if used)
+
+If repo uses Git LFS:
+  - Install Git LFS on machine
+  - Ensure LFS is enabled on target
+  - Migrate LFS objects too (not only commit pointers)
+
+  Typical idea:
+    git lfs fetch --all
+    git lfs push --all origin
+
+
+────────────────────────────────────────
+5) Platform extras after Git push
+
+A) Protected branches / rules
+   - Recreate main/master protection, required reviews, status checks
+
+B) CI/CD
+   - GitHub Actions → write `.gitlab-ci.yml` (GitLab)
+     or `bitbucket-pipelines.yml` (Bitbucket)
+   - Recreate variables/secrets in new CI settings
+   - Update deploy keys / service users
+
+C) Webhooks
+   - Repoint Slack/Jira/Jenkins/CD webhooks to new host URLs
+
+D) Issues / PRs
+   - Prefer built-in importer / API migration (details below)
+   - Old PR URLs usually change; keep old repo read-only for reference
+
+E) Users & permissions
+   - Invite team, map roles/groups
+   - SSO / 2FA policies
+
+
+────────────────────────────────────────
+Can Pull/Merge Requests be migrated? YES — but not by git push
+
+Why git push cannot move PRs:
+  A PR/MR is NOT a Git object like a commit.
+  It is platform metadata: title, description, review comments, approvals,
+  checks, linked issues, author mapping, etc. stored in GitHub/GitLab/Bitbucket DB.
+
+Ways that DO work:
+
+1) GitLab built-in importer (best for GitHub → GitLab)
+   - GitLab → New Project → Import project → GitHub
+   - Can import repository + issues + pull requests (as merge requests)
+   - Also may bring milestones/labels/wikis depending on options/version
+   - Requires GitHub personal access token with proper scopes
+   - After import, verify MR list, notes/comments, and author mapping
+
+   Practical notes:
+   - Open AND closed PRs can often be imported
+   - Some metadata may be incomplete (reviews/checks/status not always 1:1)
+   - Authors may map to GitLab users only if accounts are linked/matched;
+     otherwise commits/notes may show as the import bot / unmatched user
+
+2) Bitbucket import / migration tools (GitHub → Bitbucket)
+   - Bitbucket has “Import repository” from GitHub for Git history easily
+   - Full PR conversation migration is more limited than GitLab’s importer
+   - For richer migration, teams often use:
+       a) Atlassian/Bitbucket migration tooling (Cloud/DC specific)
+       b) Scripted migration via GitHub API → Bitbucket API
+       c) Keep GitHub read-only for old PR history and only move active work
+
+   Reality check:
+   - Bitbucket PR comment/history fidelity is commonly weaker than GitLab import
+   - Many companies migrate code+branches, keep old PRs archived on GitHub
+
+3) API / scripted migration (works for both targets, more effort)
+   - Read PRs from GitHub REST/GraphQL API
+   - Recreate as GitLab MRs or Bitbucket PRs via target API
+   - Map:
+       head/base branches → already pushed branches
+       title/body → new PR/MR fields
+       comments → notes/comments API
+       labels/reviewers → if supported
+   - Useful when importer is incomplete or for selective migration
+     (e.g. only open PRs from last 6 months)
+
+4) Third-party migration tools
+   - Examples historically used in industry: platform importers, enterprise
+     migration assistants, or custom internal tools
+   - Always test on a dry-run project first
+
+5) Hybrid approach (very common in real migrations)
+   - Import/move all Git history
+   - Migrate OPEN PRs only (as new MRs/PRs)
+   - Leave CLOSED/MERGED PR discussions on old host (read-only archive)
+   - Document: “historical review comments live in archived GitHub repo”
+
+
+What usually migrates well vs poorly
+
+| Item                        | Typical result                          |
+| --------------------------- | --------------------------------------- |
+| PR title / description      | Often migrates                          |
+| Source/target branches      | Yes, if branches were pushed            |
+| Issue links / labels        | Often partial                           |
+| Inline review comments      | Sometimes; fidelity varies              |
+| Approvals / review state    | Often NOT perfect                       |
+| CI check statuses           | Usually NOT migrated                    |
+| PR numbers / URLs           | Usually change                          |
+| Author identity             | Depends on user mapping                 |
+
+
+Recommended strategy by target
+
+GitHub → GitLab:
+  Use GitLab’s GitHub importer first (includes PRs → MRs).
+  Then manually fix anything missing; archive GitHub.
+
+GitHub → Bitbucket:
+  Import Git history first.
+  For PRs: migrate open ones via API/process; keep closed PR history on GitHub
+  unless you invest in a custom/API migration.
+
+Always:
+  - Dry-run on a test project
+  - Compare open PR count before/after
+  - Spot-check comments on a few important PRs
+  - Communicate new MR/PR links to the team
+
+
+────────────────────────────────────────
+6) Cutover for developers
+
+Each developer:
+  git remote set-url origin <new-bitbucket-or-gitlab-url>
+  git fetch origin
+  git branch -vv   # confirm tracking
+
+Or re-clone fresh from new remote.
+
+Also update:
+  - IDE remotes
+  - local scripts
+  - submodule URLs
+  - documentation clone URLs
+
+
+────────────────────────────────────────
+7) Freeze / archive old remote
+
+Recommended cutover pattern:
+  1. Announce maintenance window
+  2. Disable pushes on old repo (archive / lock)
+  3. Final mirror push (catch last commits)
+  4. Make new repo source of truth
+  5. Keep old repo read-only for history/PR links for a while
+
+
+────────────────────────────────────────
+8) Verification checklist
+
+- All important branches present
+- Tags present
+- Commit SHAs match (spot-check)
+- CI green on new platform
+- Deploy from new pipelines works
+- Webhooks fire
+- Team can clone/push
+- Submodules / dependent repos updated
+
+
+────────────────────────────────────────
+GitHub → GitLab vs GitHub → Bitbucket
+
+Git data steps are almost identical (still `git push --mirror`).
+Difference is mostly platform features:
+  - CI format
+  - Issue importer tooling
+  - Permissions model
+  - Built-in “import project” UI (both GitLab and Bitbucket have importers)
+
+UI import option:
+  Many teams use GitLab “New Project → Import” or Bitbucket import from GitHub.
+  Still verify branches/tags/LFS/CI afterward.
+
+
+────────────────────────────────────────
+Common pitfalls
+
+1) Creating target repo with initial commit → mirror push conflicts
+2) Forgetting tags (`--tags` / mirror)
+3) Forgetting Git LFS objects
+4) Leaving CI secrets only on old host
+5) Submodule URLs still pointing to old host
+6) Assuming PRs/Issues migrate automatically with plain git push
+7) Not locking old repo → split-brain commits on two remotes
+8) Expecting 100% PR review/CI metadata fidelity after import
+
+
+────────────────────────────────────────
+✅ Short Interview Answer
+
+Migrating to Bitbucket/GitLab means changing Git hosting, not abandoning Git.
+Create an empty target repo, mirror-clone the source, `git push --mirror` (and migrate
+LFS if used), then recreate CI, webhooks, permissions, and protected branch rules.
+Point remotes to the new URL and lock the old repo. Git history moves with Git;
+PRs are platform metadata — use GitLab’s GitHub importer (PRs→MRs), Bitbucket
+import/API scripts, or migrate only open PRs and archive old PR history.

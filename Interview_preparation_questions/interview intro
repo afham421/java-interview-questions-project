@@ -1,5 +1,5 @@
 🎤 Interview Self-Introduction — Muhammad Afham
-Based on resume + key project: Ufone B-SMS (BSMS)
+Based on resume + projects: B-SMS (hero), WhiteLabel, Salam DMS, Citi Reporting (+ others)
 
 ────────────────────────────────────────
 ✅ MAIN INTRO (45–60 seconds) — memorize this
@@ -13,23 +13,40 @@ I currently work at Evamp & Saanga as a Software Engineer Integration. My core s
 along with security using JWT and RBAC, and messaging tools like Kafka and RabbitMQ.
 
 My key project is Ufone Business SMS, also called B-SMS.
-It is a corporate SMS platform for transactional alerts, promotional messages, and OBD voice services.
+It is a corporate SMS platform for transactional alerts/otp, promotional messages, and OBD voice services.
 In this project, I worked on migrating the legacy Vaadin system to Spring Boot, developed modules for SMS/OBD campaigns, billing and charging, invoicing,
 and reporting, and implemented security features like JWT, OTP, CAPTCHA, and role-based access.
 I also improved reporting with cursor-based pagination and automated invoice/email workflows using Cron and SMTP,
 which helped reduce manual effort significantly and improved system usability.
 
-I enjoy building clean, secure, and high-performance backend services,and I’m excited about this opportunity to contribute and grow further.
+Besides B-SMS, I also worked on Ufone WhiteLabel SMS portal, Salam Dealer Management System, and Citi Bank big-data reporting.
+
+I enjoy building clean, secure, and high-performance backend services, and I’m excited about this opportunity to contribute and grow further.
 Thank you."
 
 ────────────────────────────────────────
 ✅ SHORT INTRO (30–40 seconds)
 
 "Hi, I’m Muhammad Afham, a Backend Java Developer with 5+ years of experience.
-I work with Java, Spring Boot, Microservices, and MySQL, mainly on telecom platforms.
+I work with Java, Spring Boot, Microservices, and MySQL, mainly on telecom and banking platforms.
 My key project is Ufone B-SMS, where I migrated legacy modules to Spring Boot and built features for
 SMS/OBD, billing, security, and reporting.
+I’ve also worked on WhiteLabel, Salam DMS, and Citi Bank reporting.
 I’m looking forward to discussing how I can contribute to your team. Thank you."
+
+────────────────────────────────────────
+✅ PROJECT MAP (quick recall)
+
+| Project              | Domain     | One line                                              | Hero? |
+| -------------------- | ---------- | ----------------------------------------------------- | ----- |
+| Ufone B-SMS          | Telecom    | Corporate SMS/OBD + billing + Spring Boot migration   | Yes   |
+| Ufone WhiteLabel     | Telecom    | LA SMS portal built from scratch (microservices)      | Next  |
+| Salam DMS            | Telecom    | Dealer portal APIs (SIM, wallet, Keycloak)            | Yes   |
+| Citi Bank Reporting  | Banking BD | Spark/Hadoop multi-region reporting                   | Yes   |
+| Worx24 / Verifone    | HexaSoft   | Gym APIs / payment ecosystem CRs                      | Brief |
+| UE Merit App         | FYP        | Android + ML admission prediction                     | Brief |
+
+Rule: First answer = B-SMS. Other projects only if asked or for “other experience.”
 
 ────────────────────────────────────────
 ✅ BSMS PROJECT FOLLOW-UP (if they ask “Tell me about BSMS”)
@@ -40,6 +57,7 @@ It supports transactional OTP/alerts, promotional SMS, notifications, and OBD vo
 My contributions:
 - Migrated legacy Vaadin 7 modules to Spring Boot
 - Built SMS/OBD features: contacts, groups, templates, campaign scheduling, quotas
+- Developed OBD with Vaadin 7 + Asterisk PBX for OTP/promo/survey calls
 - Implemented billing/charging flows including reverse charging and MO charging
 - Added JWT, OTP, CAPTCHA, RBAC, IP whitelisting for secure access
 - Improved reporting using cursor-based pagination and JPA Specifications
@@ -51,27 +69,181 @@ Impact:
 - Improved reporting/UX by about 30% after the Spring Boot revamp"
 
 ────────────────────────────────────────
+✅ WHITELABEL FOLLOW-UP (if they ask)
+
+"Ufone WhiteLabel is an enterprise SMS portal under the B-SMS ecosystem
+for managing Large Account traffic on dedicated channels.
+I built it from scratch using Java 21, Spring Boot microservices, JPA, MySQL/MariaDB, and S3.
+
+My work:
+- Security: RBAC, JWT, OTP MFA, CAPTCHA, CORS, IP whitelist, brute-force protection
+- SMPP traffic handling, dynamic charging, invoice/CDR with @Transactional
+- Cursor-based pagination for reports; Cron + SMTP for invoice/email automation
+- Microservices with RestTemplate/Feign and HAProxy routing (without Eureka/API Gateway)
+- Docker, CI/CD, Postman testing for LA SMS routing APIs
+
+Interview line:
+  WhiteLabel = built from scratch microservices SMS portal for large accounts;
+  B-SMS = broader corporate platform + legacy Vaadin → Spring Boot migration."
+
+────────────────────────────────────────
+✅ SALAM DMS FOLLOW-UP (if they ask)
+
+"Salam DMS is a Dealer Management System for Salam Telecom.
+Dealers use a web portal and mobile app for SIM activation, balance transfer,
+number portability, wallets, and sales operations.
+
+My contributions:
+- REST APIs with Java, Spring Boot, JPA/Hibernate across microservices
+- Role-based dealer operations: SIM activation, balance transfer, portability
+- Secure TPI integrations (e.g. Semati, Optiva BSS)
+- Keycloak JWT auth/session with API Gateway routing
+- Modules: Channel (dealer hierarchy), Wallet (top-ups/transactions),
+  Commission (indirect sales), Reports (wallet/transaction summaries)
+
+Interview line:
+  Salam DMS = telecom dealer operations APIs + Keycloak security + wallet/commission domain."
+
+────────────────────────────────────────
+✅ CITI BANK REPORTING FOLLOW-UP (if they ask)
+
+"Citi Bank Business Reporting is a big-data analytics platform for
+multi-region financial reporting.
+
+My contributions:
+- Data pipelines with Spark, Hadoop, and Scala for high-volume processing
+- Hive, CTEs, Impala, YARN for transforms and insights
+- Expanded reporting from LATAM to APAC, Japan, and MENA
+- S3 for dataset storage/exchange; Kafka for publishing processed data downstream
+
+Interview line:
+  Not a typical CRUD Spring app — large-scale batch/analytics pipelines for bank reporting."
+
+────────────────────────────────────────
+✅ OTHER PROJECTS (short — only if asked)
+
+Worx24 Gym Management (HexaSoft):
+"I built REST APIs and backend modules with Java/Spring Boot for a gym management system,
+including DB integrations in an Agile remote setup."
+
+Verifone (HexaSoft):
+"I worked in a modular enterprise payment ecosystem with multi-vendor components,
+handling CRs across Commander, POS communication layers, and pump simulator integrations."
+
+UE Merit Prediction App (FYP):
+"Android app for University of Education to predict admission chances using historical merit.
+I led end-to-end Java/Android development and integrated SVM and KNN models."
+
+SNG-II / Pakistan Citizen’s Portal:
+"I also provided Spring Boot support/integration help on SNG-II and PCP while at Evamp & Saanga."
+
+────────────────────────────────────────
+✅ IF THEY ASK: “Walk me through your projects”
+
+Speak this (40–50 sec):
+
+"My main project is Ufone B-SMS — corporate SMS and OBD, where I did Vaadin to Spring Boot migration,
+billing, security, and reporting automation.
+Then WhiteLabel — a large-account SMS portal I built from scratch with Spring Boot microservices.
+Earlier, Salam DMS — dealer APIs for SIM, wallet, and Keycloak-secured integrations.
+And with HexaSoft I contributed to Citi Bank big-data reporting using Spark and Hadoop across regions.
+So my experience covers telecom platforms, secure APIs, and also large-scale data reporting."
+
+────────────────────────────────────────
 📐 Structure used
 1) Name + role + experience
 2) Current company + stack
 3) Key project = BSMS (what + your work + impact)
-4) Closing
+4) Optional one-liner: other projects exist
+5) Closing — deep-dive only when asked
 
 ────────────────────────────────────────
 ⚠️ Delivery tips
-- Speak slowly; aim for ~55 seconds for main intro
+- Speak slowly; aim for ~55–65 seconds for main intro
 - Don’t list every technology from resume
-- If asked deeper, then mention Salam DMS / WhiteLabel / Citi reporting
-- Keep BSMS as your hero project in the first answer
+- Keep BSMS as hero in the first answer
+- Order if they ask “other projects”: WhiteLabel → Salam DMS → Citi → HexaSoft
+- Use impact numbers only where true (~90% manual effort cut, ~25% performance, ~30% UX/reporting)
 
 ────────────────────────────────────────
-❓ Prepare next (2–3 lines each)
+✅ PREPARE Q&A (speak 2–4 lines each)
+
 1) Why do you want to leave / join us?
+
+"I’m looking for the next step where I can work on larger-scale backend systems,
+stronger engineering practices, and grow as a senior Java/Spring engineer.
+I’ve delivered a lot in telecom platforms at Evamp & Saanga — migration, billing, security, reporting —
+and I want to contribute that experience to a team like yours while learning new domains and challenges.
+I’m not leaving negatively; I’m choosing growth and a better long-term fit."
+
+(Customize last line with company product/domain when you know it.)
+
+
 2) What was the hardest challenge in BSMS?
+
+"The hardest part was migrating legacy Vaadin 7 modules to Spring Boot without breaking live SMS/OBD and billing flows.
+We had to keep behavior compatible — charging, campaigns, reporting — while redesigning APIs, security, and UI/reporting.
+Another tough area was billing correctness under concurrent traffic, plus large report queries; we fixed that with
+transaction boundaries, clearer charging flows, and cursor-based pagination instead of heavy offset pages."
+
+
 3) Explain one API or module you owned in BSMS
+
+"One module I owned deeply was reporting + invoice automation.
+Earlier, large reports were slow and invoicing needed a lot of manual work.
+I implemented cursor-based pagination with JPA Specifications for filtered reports,
+and Cron + SMTP jobs to generate and email invoices/operational reports automatically.
+That cut manual effort a lot and made the portal much more usable for business users.
+
+(Alternate module if they want SMS/OBD):
+I also worked on campaign/OBD flows — contacts, groups, templates, scheduling, quotas,
+SMPP submission/delivery, and S3 for campaign audio/files — plus secure access with JWT/RBAC."
+
+
 4) Difference between Monolith and Microservices (you used both styles)
-5) Vaadin 7 frontend/backend explanation → see file:
+
+"A monolith is one deployable app — simpler to start, shared DB/code, but harder to scale and deploy independently.
+Microservices split by business capability — independent deploy, scale, and ownership — but need clear APIs,
+network handling, and ops discipline.
+In B-SMS we modernized from a more monolithic Vaadin-style system toward Spring Boot services.
+In WhiteLabel we designed microservices from scratch with Feign/RestTemplate and HAProxy routing.
+So I’ve seen both: monolith migration pain, and greenfield service split trade-offs."
+
+
+5) WhiteLabel vs B-SMS — how are they related?
+
+"B-SMS is the broader Ufone corporate SMS platform — transactional/promo SMS, OBD, billing, reporting —
+including legacy modules we migrated to Spring Boot.
+WhiteLabel sits in the same ecosystem but focuses on Large Account traffic on dedicated channels.
+I built WhiteLabel from scratch as Spring Boot microservices with its own security, SMPP, charging, and invoicing.
+So: B-SMS = main business SMS platform; WhiteLabel = specialized LA portal under that umbrella."
+
+
+6) How did Keycloak work in Salam DMS?
+
+"In Salam DMS we used Keycloak as the identity provider for authentication and session/token control.
+Users/dealers authenticate via Keycloak, get a JWT, and our APIs validate that token.
+API Gateway routed requests, and authorization was enforced by role/access level for dealer operations
+like SIM activation, balance transfer, and portability.
+So Keycloak handled identity/tokens; our Spring Boot services focused on business APIs and TPI integrations."
+
+
+7) Spark job you touched in Citi reporting (pipeline steps)
+
+"At a high level the pipeline was:
+1) Land/raw datasets on Amazon S3
+2) Process/transform with Spark (Scala) on Hadoop/YARN
+3) Query/transform further with Hive / Impala / CTEs for business reporting logic
+4) Produce region-specific outputs (LATAM, then APAC, Japan, MENA)
+5) Publish processed data to Kafka for downstream reporting/integrations
+
+My contribution was helping build and extend these processing/reporting pipelines,
+not only writing a single isolated job."
+
+
+8) Vaadin 7 frontend/backend explanation → see file:
    `Vaadin 7 frontend and backend interview explanation`
-6) Quarkus (for Spring Boot developers) → folder:
+
+9) Quarkus (for Spring Boot developers) → folder:
    `src/Quarkus_Interview_Questions`
    Start with: `00 - Prep checklist for Spring Boot developers`

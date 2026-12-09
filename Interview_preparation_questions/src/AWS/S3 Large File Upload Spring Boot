@@ -1,0 +1,389 @@
+S3 Large File Upload — How it works + Spring Boot
+
+Related: `S3 Bucket Basics`
+
+────────────────────────────────────────
+🔹 Why large files need special handling
+
+Simple `PutObject` of a huge file has problems:
+  - Loads / streams risk timeouts on slow networks
+  - One failure = restart whole upload
+  - Browser → Spring → S3 doubles bandwidth (bad for GB files)
+  - Memory pressure if you buffer the whole file in the app
+
+For large files, use **Multipart Upload** (and often **presigned URLs** so the client uploads straight to S3).
+
+
+────────────────────────────────────────
+🔹 What is Multipart Upload?
+
+Split one large object into parts → upload parts (parallel / retryable) → complete.
+
+```text
+1) CreateMultipartUpload   → uploadId
+2) UploadPart (part 1..N)  → each returns ETag
+3) CompleteMultipartUpload → S3 assembles final object
+   (or AbortMultipartUpload on failure / cleanup)
+```
+
+Rules (important):
+  - Part size usually **≥ 5 MB** (except last part)
+  - Max object size **5 TB**
+  - Up to **10,000** parts
+  - Incomplete multipart uploads cost storage → use lifecycle abort rule
+
+
+────────────────────────────────────────
+🔹 3 practical approaches (pick by use case)
+
+| Approach                                  | Flow                          | Best when |
+| --------                                  | ----                          | --------- |
+| A) Server multipart / Transfer Manager | Client → Spring → S3 (SDK splits) | Backend already has the file (batch, server disk) |
+| B) Presigned PUT URL | Client → S3 directly (Spring only signs URL) | Web/mobile upload, medium-large files |
+| C) Multipart + presigned parts | Client uploads each part to S3 with signed URLs | Very large files from browser, resumable |
+
+Interview favorite for “upload large video from UI”:
+  **Presigned URL** (or multipart presigned) — Spring never proxies GB through itself.
+
+
+════════════════════════════════════════
+A) Spring Boot — S3TransferManager (server-side large file)
+════════════════════════════════════════
+
+Use when file is already on server (or you must accept upload then push to S3).
+SDK handles multipart + parallelism.
+
+────────────────────────────────────────
+Maven (AWS SDK v2)
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>bom</artifactId>
+      <version>2.29.0</version> <!-- use latest BOM -->
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>software.amazon.awssdk</groupId>
+    <artifactId>s3</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>software.amazon.awssdk</groupId>
+    <artifactId>s3-transfer-manager</artifactId>
+  </dependency>
+  <!-- enables high-throughput multipart -->
+  <dependency>
+    <groupId>software.amazon.awssdk.crt</groupId>
+    <artifactId>aws-crt</artifactId>
+    <version>0.33.0</version> <!-- use latest -->
+  </dependency>
+</dependencies>
+```
+
+────────────────────────────────────────
+application.yml
+
+```yaml
+aws:
+  region: ap-south-1
+  s3:
+    bucket: my-app-uploads
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+```
+
+Prefer IAM role / env credentials over hardcoding keys:
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, or instance/task role.
+
+────────────────────────────────────────
+Config
+
+```java
+@Configuration
+public class AwsS3Config {
+
+    @Bean
+    S3AsyncClient s3AsyncClient(@Value("${aws.region}") String region) {
+        return S3AsyncClient.builder()
+                .region(Region.of(region))
+                .credentialsProvider(DefaultCredentialsProvider.create())
+                .multipartEnabled(true) // Java multipart client if CRT not used
+                .build();
+        // Or CRT: S3AsyncClient.crtBuilder().region(...).build();
+    }
+
+    @Bean
+    S3TransferManager transferManager(S3AsyncClient s3AsyncClient) {
+        return S3TransferManager.builder()
+                .s3Client(s3AsyncClient)
+                .build();
+    }
+
+    @Bean
+    S3Client s3Client(@Value("${aws.region}") String region) {
+        return S3Client.builder()
+                .region(Region.of(region))
+                .credentialsProvider(DefaultCredentialsProvider.create())
+                .build();
+    }
+}
+```
+
+────────────────────────────────────────
+Service — upload from disk path (best for Transfer Manager)
+
+```java
+@Service
+public class S3LargeFileService {
+
+    private final S3TransferManager transferManager;
+    private final String bucket;
+
+    public S3LargeFileService(S3TransferManager transferManager,
+                              @Value("${aws.s3.bucket}") String bucket) {
+        this.transferManager = transferManager;
+        this.bucket = bucket;
+    }
+
+    public String uploadFile(Path filePath, String key) {
+        UploadFileRequest request = UploadFileRequest.builder()
+                .putObjectRequest(r -> r.bucket(bucket).key(key))
+                .source(filePath)
+                .build();
+
+        FileUpload upload = transferManager.uploadFile(request);
+        CompletedFileUpload completed = upload.completionFuture().join();
+        return completed.response().eTag();
+    }
+}
+```
+
+────────────────────────────────────────
+Controller — save MultipartFile to temp, then upload (avoid keeping all in RAM)
+
+```java
+@RestController
+@RequestMapping("/api/files")
+public class FileUploadController {
+
+    private final S3LargeFileService s3LargeFileService;
+
+    public FileUploadController(S3LargeFileService s3LargeFileService) {
+        this.s3LargeFileService = s3LargeFileService;
+    }
+
+    @PostMapping("/upload")
+    public Map<String, String> upload(@RequestParam("file") MultipartFile file)
+            throws IOException {
+
+        String key = "uploads/" + UUID.randomUUID() + "-" + file.getOriginalFilename();
+        Path temp = Files.createTempFile("s3-", file.getOriginalFilename());
+
+        try {
+            file.transferTo(temp); // streams to disk
+            String eTag = s3LargeFileService.uploadFile(temp, key);
+            return Map.of("key", key, "eTag", eTag);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+}
+```
+
+Note: For multi-GB browser uploads, prefer approach B/C — Spring as proxy still costs time/bandwidth.
+
+
+════════════════════════════════════════
+B) Presigned URL — client uploads directly to S3 (recommended for UI)
+════════════════════════════════════════
+
+```text
+1) Frontend asks Spring: “I want to upload video.mp4”
+2) Spring returns presigned PUT URL (short TTL) + object key
+3) Frontend PUTs file bytes straight to S3
+4) Frontend tells backend “upload done” (key) for DB record
+```
+
+Pros:
+  - Spring not in the data path
+  - Scales better, fewer timeouts
+  - Bucket stays private
+
+────────────────────────────────────────
+Service — generate PUT URL
+
+```java
+@Service
+public class S3PresignService {
+
+    private final S3Presigner presigner;
+    private final String bucket;
+
+    public S3PresignService(@Value("${aws.region}") String region,
+                            @Value("${aws.s3.bucket}") String bucket) {
+        this.bucket = bucket;
+        this.presigner = S3Presigner.builder()
+                .region(Region.of(region))
+                .credentialsProvider(DefaultCredentialsProvider.create())
+                .build();
+    }
+
+    public PresignResponse createUploadUrl(String filename, String contentType) {
+        String key = "uploads/" + UUID.randomUUID() + "-" + filename;
+
+        PutObjectRequest objectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .contentType(contentType)
+                .build();
+
+        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(15))
+                .putObjectRequest(objectRequest)
+                .build();
+
+        PresignedPutObjectRequest presigned = presigner.presignPutObject(presignRequest);
+        return new PresignResponse(key, presigned.url().toString());
+    }
+
+    public record PresignResponse(String key, String uploadUrl) {}
+}
+```
+
+────────────────────────────────────────
+Controller
+
+```java
+@RestController
+@RequestMapping("/api/files")
+public class PresignController {
+
+    private final S3PresignService presignService;
+
+    public PresignController(S3PresignService presignService) {
+        this.presignService = presignService;
+    }
+
+    @PostMapping("/presign")
+    public S3PresignService.PresignResponse presign(@RequestBody PresignRequest req) {
+        return presignService.createUploadUrl(req.filename(), req.contentType());
+    }
+
+    public record PresignRequest(String filename, String contentType) {}
+}
+```
+
+────────────────────────────────────────
+Frontend idea (fetch)
+
+```javascript
+// 1) get URL from backend
+const { key, uploadUrl } = await api.post("/api/files/presign", {
+  filename: file.name,
+  contentType: file.type
+});
+
+// 2) upload directly to S3
+await fetch(uploadUrl, {
+  method: "PUT",
+  headers: { "Content-Type": file.type },
+  body: file
+});
+
+// 3) notify backend to save metadata
+await api.post("/api/files/complete", { key });
+```
+
+CORS: bucket must allow your frontend origin for PUT.
+
+
+════════════════════════════════════════
+C) Manual multipart (interview depth / resumable)
+════════════════════════════════════════
+
+When you need progress + resume on very large files:
+
+```text
+Backend:
+  startMultipart(key) → uploadId
+  presignPart(uploadId, partNumber) → URL per part
+  completeMultipart(uploadId, list of {partNumber, eTag})
+
+Client:
+  split file into chunks (≥5MB)
+  PUT each chunk to its presigned URL
+  collect ETags → call complete
+```
+
+Low-level SDK calls:
+  - `CreateMultipartUpload`
+  - `UploadPart` / presigned `UploadPart`
+  - `CompleteMultipartUpload`
+  - `AbortMultipartUpload` (cleanup)
+
+
+────────────────────────────────────────
+🔹 Streaming PutObject (medium files, no Transfer Manager)
+
+OK for moderate sizes if you stream (don’t `file.getBytes()`):
+
+```java
+s3Client.putObject(
+    PutObjectRequest.builder()
+        .bucket(bucket)
+        .key(key)
+        .contentType(file.getContentType())
+        .build(),
+    RequestBody.fromInputStream(file.getInputStream(), file.getSize())
+);
+```
+
+Still one request — weaker than multipart for multi-GB + flaky network.
+
+
+────────────────────────────────────────
+🔹 Production checklist
+
+- Private bucket + Block Public Access
+- Presigned URL short expiry (5–15 min)
+- Validate content type / max size / allowed extensions in backend before signing
+- Virus scan async after upload (Lambda/SQS pattern) if needed
+- S3 lifecycle: abort incomplete multipart after N days
+- Versioning / encryption (SSE-S3 or SSE-KMS)
+- Don’t log secret keys; use IAM roles
+- For Spring multipart proxy path: write to temp disk, never hold whole file in heap
+
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: How do you upload a large file to S3 from Spring Boot?
+A: Prefer multipart. For UI uploads use presigned URLs so the client uploads
+   directly to S3. If the server already has the file, use S3TransferManager /
+   multipart upload (parts ≥ 5MB, then complete).
+
+Q: Why not MultipartFile → byte[] → PutObject?
+A: Memory blow-up, timeouts, no resume; bad for large files.
+
+Q: What if multipart fails midway?
+A: Retry failed parts; or AbortMultipartUpload; lifecycle cleans orphans.
+
+
+────────────────────────────────────────
+🎤 Short Answer
+
+Large S3 uploads use multipart (split → upload parts → complete).
+In Spring Boot: S3TransferManager for server-side files; for browser/app
+uploads, generate a presigned PUT (or per-part URLs) so data goes Client → S3
+and Spring only authorizes + stores metadata.
