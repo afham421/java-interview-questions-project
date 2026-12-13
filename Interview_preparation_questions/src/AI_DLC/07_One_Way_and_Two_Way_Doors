@@ -1,0 +1,178 @@
+07 — One-Way Door vs Two-Way Door (Decision Framework)
+
+Related: `06_Workflow_and_Collaboration`
+Source idea: Amazon leadership (Bezos Type 1 / Type 2 decisions)
+Used in: AWS Skill Builder AI-DLC — Workflow & Collaboration
+
+────────────────────────────────────────
+🔹 What it means (plain English)
+
+Think of decisions as doors:
+
+Two-way door (Type 2):
+  You can walk through, look around, and walk back easily.
+  Cheap to reverse. Low permanent damage if wrong.
+
+One-way door (Type 1):
+  Hard or expensive to reverse once you walk through.
+  High blast radius. Data/contract/trust lock-in.
+
+AI-DLC point:
+  AI makes teams generate options faster.
+  Humans must match decision speed to door type —
+  or you either move too slow (everything is a committee)
+  or ship irreversible mistakes (everything is “just ship it”).
+
+────────────────────────────────────────
+🔹 How to classify (ask 3 questions)
+
+1) Cost to undo
+   Time, money, migration pain, customer trust?
+
+2) Blast radius
+   How many systems / teams / customers hurt while it is live?
+
+3) Lock-in
+   Does it create data, API, vendor, compliance, or skills dependency
+   that outlasts the decision?
+
+If answers are low / small / none → two-way door
+If any answer is high → treat as one-way door
+
+Ambiguous? Default to one-way until you design reversibility
+(feature flag, pilot, abstraction, canary).
+
+────────────────────────────────────────
+🔹 How each door should be decided
+
+Two-way door — decide FAST
+  - Small group closest to the problem
+  - ~70% of the information you wish you had is enough
+  - Light human check; let AI proceed after APPROVED
+  - Prefer experiment + quick rollback plan
+
+One-way door — decide SLOW
+  - Written options + trade-offs (ADR)
+  - Right stakeholders (PO, security, ops, compliance as needed)
+  - Evidence / spike Bolt if uncertain
+  - Named human owner of the decision
+  - Record why; do not “AI decided”
+
+────────────────────────────────────────
+🔹 AI-DLC workflow mapping
+
+| Door | AI role | Human role | Typical gate |
+| ---- | ------- | ---------- | ------------ |
+| Two-way | Propose + implement quickly | Light review / spot check | Short APPROVED |
+| One-way | Propose options + risks | Deep review, maybe reject/spike | Formal APPROVED + ADR |
+
+Never let AI silently convert a two-way experiment into a one-way production dependency
+(e.g. “temp” schema that billing now depends on).
+
+────────────────────────────────────────
+🔹 Examples (general)
+
+Usually TWO-WAY:
+  - Class / variable naming
+  - Extra log line or debug metric
+  - Non-prod feature flag
+  - Internal helper refactor behind stable API
+  - Trying a new CI step on a branch
+  - UI copy tweak
+  - Choosing MapStruct vs manual mapper for one DTO
+
+Usually ONE-WAY:
+  - DB schema that can lose / corrupt data
+  - Public API contract customers depend on
+  - Billing / charging formula
+  - AuthN/AuthZ security model
+  - Encryption / key management approach
+  - Multi-year vendor lock / deep proprietary cloud coupling
+  - Rewriting the core platform “in one Bolt”
+  - Prod data migration without rehearsed rollback
+
+────────────────────────────────────────
+🔹 Examples for YOUR stack (Java / Spring / AWS)
+
+Two-way (move fast after light check):
+  - Add `@Slf4j` debug around campaign create
+  - Extract a private method in a service
+  - Add non-breaking optional request field (nullable, ignored if absent)
+  - Raise ASG scale threshold in staging only
+  - Add a covering index on a staging DB first, measure, then promote
+
+One-way (slow down — deep human review):
+  - Change SMS billing units / charge calculation
+  - Drop or alter column that already has production data
+  - Change JWT claim meaning or RBAC role semantics
+  - Make an internal endpoint public
+  - Choose RDS Multi-AZ off to save money in prod
+  - Replace synchronous charging with “fire-and-forget” without outbox/idempotency
+  - S3 bucket public-read “just for testing” in shared account
+
+────────────────────────────────────────
+🔹 Turn one-way into two-way when possible
+
+Design reversibility before you decide:
+
+  - Feature flags / canary / blue-green
+  - Expand-contract DB migrations (add column → dual write → backfill → switch → drop later)
+  - Anti-corruption layer in front of a vendor
+  - Time-boxed pilot with one tenant / one region
+  - Shorter contract / exit clause
+  - Idempotent consumers + replayable events
+
+Pro move in Mob Construction:
+  “This looks one-way. Can we make a two-way experiment first?”
+
+────────────────────────────────────────
+🔹 Common failure modes
+
+1) Everything is one-way
+   Fear → committees → Bolts become weeks → AI advantage dies
+
+2) Everything is two-way
+   Irreversible mistakes in billing/security/schema → incidents
+
+3) Disguised one-way doors
+   “Quick experiment” becomes production dependency with no rollback
+
+4) Reversible only on paper
+   Rollback needs a heroic migration nobody rehearsed → actually one-way
+
+5) AI pressure
+   Model sounds confident → team skips labeling the door
+
+────────────────────────────────────────
+🔹 Ritual phrase (use in every Mob)
+
+Say out loud before approving AI’s next step:
+
+  “Is this a one-way or two-way door?”
+  → If two-way: approve fast, verify, move
+  → If one-way: write options, owners, risks; spike if needed; then APPROVED
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What is a two-way door decision?
+A: A reversible decision. Cheap to undo. Should be made quickly by people
+   close to the problem — often after a light check of an AI proposal.
+
+Q: What is a one-way door decision?
+A: A consequential, hard-to-reverse decision. Needs deliberate review,
+   right stakeholders, and clear human ownership before AI executes.
+
+Q: Why does AI-DLC emphasize this?
+A: AI increases option generation speed. Without door classification,
+   teams either over-control everything or rubber-stamp irreversible changes.
+
+Q: Give a Java/AWS example of each.
+A: Two-way — rename an internal DTO field not exposed in API.
+   One-way — change the public REST contract or production billing formula.
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 4 — decision speed / doors:
+  -

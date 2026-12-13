@@ -1,0 +1,177 @@
+Thread vs Process
+
+Related: `MultiThreading & MultiProcessing`, `ExecutorService`,
+`virtual threads`, `DaemonThread.java`
+
+────────────────────────────────────────
+🔹 Quick idea
+
+Process = independent program in execution (own address space)
+Thread  = unit of execution inside a process (shares process memory)
+
+One process can contain many threads.
+Multithreading = many threads in one process.
+Multiprocessing = many processes.
+
+────────────────────────────────────────
+🔹 Process
+
+Definition:
+  An independent program in execution with its own resources.
+
+Memory:
+  Own address space (code, heap, stacks for its threads, OS resources).
+
+Isolation:
+  Strong — processes don’t share memory by default.
+
+Creation:
+  Heavier (more time/memory than creating a thread).
+
+Communication:
+  IPC — sockets, pipes, files, HTTP/gRPC, message queues, DB, etc.
+
+Crash impact:
+  One process crash usually does not kill other processes.
+
+Examples:
+  Chrome and Word as two apps = two (or more) processes
+  Two Spring Boot services / two K8s pods = separate processes
+
+Java:
+  One JVM instance ≈ one process (typically)
+  Start another process with ProcessBuilder / Runtime.exec
+  Scale-out with multiple JVMs / containers / pods
+
+────────────────────────────────────────
+🔹 Thread
+
+Definition:
+  A lightweight unit of execution inside a process for concurrent tasks.
+
+Memory:
+  Shares process heap and resources with sibling threads.
+  Each thread has its own call stack / program counter.
+
+Isolation:
+  Weak — shared memory means races without synchronization.
+
+Creation:
+  Faster/cheaper than a new process (platform threads still costlier
+  than virtual threads, but still lighter than full processes).
+
+Communication:
+  Easy via shared objects — but must use synchronized/locks/atomics/
+  concurrent collections for safety.
+
+Crash impact:
+  A fatal problem in one thread can bring down the whole process/JVM.
+
+Examples:
+  Request-handling workers inside one Spring Boot app
+  ExecutorService pool threads
+  Virtual threads running many blocking tasks in one JVM
+
+────────────────────────────────────────
+🔹 Summary table
+
+| Feature       | Process                         | Thread                              |
+| ------------- | ------------------------------- | ----------------------------------- |
+| Memory        | Own address space               | Shared heap with other threads      |
+| Creation      | Slow / resource-heavy           | Faster / lighter                    |
+| Communication | IPC (complex)                   | Shared memory (needs sync)          |
+| Isolation     | Strong                          | Weak                                |
+| Crash impact  | Safer blast radius              | Can crash whole process             |
+| Use case      | Separate apps/services          | Concurrent tasks inside one app     |
+| Java tools    | ProcessBuilder, multi-JVM, pods | Thread, ExecutorService, VT, CF     |
+
+────────────────────────────────────────
+🔹 Memory picture (interview)
+
+Process:
+  [ own memory ]
+
+Process with 3 threads:
+  [ shared heap / statics ]
+     Thread-1 stack
+     Thread-2 stack
+     Thread-3 stack
+
+So:
+  threads share heap → fast communication + race risk
+  processes don’t share heap → safer isolation + IPC cost
+
+────────────────────────────────────────
+🔹 Important corrections / tips
+
+1) “Chrome tab = one thread” is outdated/oversimplified.
+   Modern Chrome uses a multi-process model (browser/renderer/GPU…).
+   Better example: workers inside one JVM service.
+
+2) Context switching:
+   Thread switches are generally cheaper than process switches,
+   but still not free.
+
+3) Java Thread ≠ always 1 OS thread forever:
+   Platform thread ≈ OS-backed
+   Virtual thread (Java 21) = JVM-scheduled, many per few carriers
+   Still all inside one process/JVM unless you start more processes.
+
+4) Synchronization is for threads sharing memory.
+   Across processes you need IPC/protocols, not synchronized on a local object.
+
+────────────────────────────────────────
+🔹 When to use what?
+
+Prefer threads when:
+  - One app must do many concurrent tasks
+  - Shared in-memory state is needed
+  - Low communication overhead matters
+
+Prefer processes (or separate services/pods) when:
+  - Strong isolation / security / crash containment needed
+  - Independent deploy and scale units
+  - Different apps or tech stacks
+
+Real systems often use both:
+  many processes/pods, each multithreaded inside.
+
+────────────────────────────────────────
+🔹 Tiny Java hints
+
+// Thread (inside current JVM/process)
+new Thread(() -> doWork()).start();
+// or ExecutorService / virtual threads
+
+// Process (new OS process)
+Process p = new ProcessBuilder("java", "-jar", "worker.jar").start();
+int exit = p.waitFor();
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between thread and process?
+A: A process is an independent execution with its own memory.
+   A thread runs inside a process and shares that process memory with
+   other threads.
+
+Q: Which is lighter?
+A: Thread (especially vs creating a full new process).
+
+Q: Which is safer if one worker fails badly?
+A: Separate process — smaller blast radius.
+
+Q: Is ExecutorService multi-process?
+A: No — multithreading inside one JVM/process.
+
+Q: How do Java microservices relate?
+A: Each service instance/pod is typically a process; inside it, request
+   handling uses threads (or virtual threads).
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“A process is an independent program with its own memory; a thread is a
+lightweight execution unit inside a process that shares memory with other
+threads. Threads communicate easily but need synchronization; processes are
+more isolated and communicate via IPC.”

@@ -1,0 +1,185 @@
+ExecutorService (Java)
+
+Related: `callable vs future`, `Runnable vs Thread`, `ways of threads usage`,
+`virtual threads`, ThreadPoolExecutor
+
+────────────────────────────────────────
+🔹 What is ExecutorService?
+
+Interface in java.util.concurrent that manages asynchronous task execution
+using thread pools — a higher-level alternative to manual new Thread().start().
+
+Instead of:
+  creating threads yourself for every task
+
+You:
+  submit tasks to an executor → pool reuses workers → better control & performance
+
+Executor = runs submitted Runnable tasks
+ExecutorService = Executor + lifecycle (shutdown) + Future + invokeAll/Any
+
+────────────────────────────────────────
+🔹 Why use it?
+
+- Avoid manual thread create/start/join management
+- Reuse threads (pool) → less overhead
+- Bound concurrency (don’t create unlimited threads)
+- Cancel / timeout / shutdown control
+- Clean integration with Callable + Future
+- Production-friendly (servers, background jobs, parallel calls)
+
+────────────────────────────────────────
+🔹 Basic example (Runnable)
+
+ExecutorService executor = Executors.newFixedThreadPool(2);
+
+executor.submit(() ->
+    System.out.println("Task 1 by " + Thread.currentThread().getName()));
+executor.submit(() ->
+    System.out.println("Task 2 by " + Thread.currentThread().getName()));
+
+executor.shutdown(); // always shut down when you own the executor
+
+────────────────────────────────────────
+🔹 With Callable + Future (need a result)
+
+ExecutorService executor = Executors.newSingleThreadExecutor();
+
+Callable<String> task = () -> "Task Completed!";
+Future<String> future = executor.submit(task);
+
+String result = future.get(); // blocks until done
+System.out.println(result);
+
+executor.shutdown();
+
+Remember:
+  Runnable  → fire-and-forget (submit returns Future<?> with null result)
+  Callable  → returns value / can throw checked Exception
+  Future    → handle to get result / cancel / check done
+
+────────────────────────────────────────
+🔹 Common factory methods (Executors)
+
+| Method                               | Behavior                                      | Caution                          |
+| ------------------------------------ | --------------------------------------------- | -------------------------------- |
+| newFixedThreadPool(n)                | Fixed n worker threads; queue unbounded       | Queue can grow forever if overloaded |
+| newCachedThreadPool()                | Creates threads as needed; reuses idle        | Can explode thread count under spike |
+| newSingleThreadExecutor()            | One worker; tasks run sequentially            | That one thread is a bottleneck  |
+| newScheduledThreadPool(n)            | Delay / periodic tasks                        | Similar pool sizing care         |
+| newVirtualThreadPerTaskExecutor()    | One virtual thread per task (Java 21)         | Still bound downstream I/O       |
+
+Interview tip:
+  Prefer explicit ThreadPoolExecutor with bounded queue in serious systems.
+  Factory methods are fine for demos/simple apps; know their risks.
+
+────────────────────────────────────────
+🔹 Important ExecutorService methods
+
+| Method                         | Meaning                                      |
+| ------------------------------ | -------------------------------------------- |
+| execute(Runnable)              | Run task; no Future                          |
+| submit(Runnable/Callable)      | Run task; returns Future                     |
+| invokeAll(Collection)          | Run all; returns list of Futures when done   |
+| invokeAny(Collection)          | Returns result of first successful task      |
+| shutdown()                     | Orderly: no new tasks; finish queued ones    |
+| shutdownNow()                  | Try interrupt running + return waiting tasks |
+| awaitTermination(timeout)      | Wait until terminated or timeout             |
+| isShutdown() / isTerminated()  | Lifecycle checks                             |
+
+────────────────────────────────────────
+🔹 shutdown() vs shutdownNow()
+
+shutdown():
+  - Rejects new tasks
+  - Lets already submitted tasks finish
+  - Orderly/graceful
+
+shutdownNow():
+  - Stops accepting tasks
+  - Attempts to interrupt active tasks
+  - Returns list of tasks that never started
+  - More aggressive
+
+Typical pattern:
+executor.shutdown();
+if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+    executor.shutdownNow();
+}
+
+────────────────────────────────────────
+🔹 ThreadPoolExecutor core knobs (senior signal)
+
+corePoolSize      → threads always kept (unless allowCoreTimeout)
+maximumPoolSize   → max workers under load
+keepAliveTime     → extra threads live how long when idle
+workQueue         → queued tasks (ArrayBlockingQueue / LinkedBlockingQueue…)
+RejectedExecutionHandler → what if saturated (Abort, CallerRuns, Discard…)
+
+Saturation interview line:
+  “If queue is full and max threads reached, rejection policy decides —
+   fail fast, run on caller thread, or drop.”
+
+────────────────────────────────────────
+🔹 Virtual threads + ExecutorService (Java 21)
+
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    Future<String> f = executor.submit(() -> callVendorApi());
+    System.out.println(f.get());
+} // closes/shuts down automatically with try-with-resources (ExecutorService is AutoCloseable since Java 19)
+
+Good for many concurrent blocking I/O tasks.
+Still protect DB/vendor with timeouts, bulkheads, rate limits.
+
+────────────────────────────────────────
+🔹 Real-world usage
+
+- Handle concurrent request-side fan-out (call multiple APIs)
+- Background processing inside an app
+- Parallel computations with bounded pools
+- Scheduled/periodic work (ScheduledExecutorService)
+- Prefer app server / Spring pools where framework already provides them
+
+────────────────────────────────────────
+🔹 Common traps
+
+1) Forgetting shutdown() → JVM may not exit (non-daemon pool threads)
+2) newCachedThreadPool() under traffic spike → too many threads / OOM risk
+3) newFixedThreadPool + unbounded queue → memory growth, delayed failures
+4) future.get() without timeout → can hang forever
+5) Creating a new pool per request → anti-pattern; reuse shared pool
+6) Swallowing RejectedExecutionException when saturated
+7) Assuming pool size = number of tasks (queueing exists)
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What is ExecutorService?
+A: A concurrent utility that runs tasks on managed threads/pools instead of
+   manually creating threads, with lifecycle and Future support.
+
+Q: Why not new Thread() every time?
+A: Costly, hard to bound, hard to manage lifecycle; pools reuse workers and
+   control concurrency.
+
+Q: submit vs execute?
+A: execute = Runnable only, no Future.
+   submit = returns Future (Runnable or Callable).
+
+Q: Fixed vs Cached pool?
+A: Fixed = stable bounded workers (queue may grow).
+   Cached = elastic threads (can grow too much).
+
+Q: How do you shut down safely?
+A: shutdown() → awaitTermination → shutdownNow() if still not done.
+
+Q: ExecutorService vs ForkJoinPool?
+A: ExecutorService = general task execution.
+   ForkJoinPool = work-stealing for divide-and-conquer / parallel streams.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“ExecutorService manages a thread pool to run Runnable/Callable tasks with
+better reuse and control than manual threads; we submit work, get a Future if
+needed, and always shut the pool down cleanly.”

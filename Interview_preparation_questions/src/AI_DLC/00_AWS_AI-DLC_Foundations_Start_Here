@@ -1,0 +1,64 @@
+AWS AI-DLC — Start Here (Course Map)
+
+AI-DLC = AI-Driven Development Lifecycle
+AWS methodology: AI orchestrates planning / design / generation;
+humans keep decisions, validation, and accountability.
+
+Learn on: AWS Skill Builder → “AI-DLC Foundations” (free Knowledge Badge)
+Workshop: https://catalog.workshops.aws/aidlc/en-US
+Related tools: Amazon Q Developer, Kiro, Amazon Bedrock, SageMaker
+
+Your infra notes:
+  `src/AWS/AWS EC2`, `AWS RDS Managed Database`, `S3 Bucket Basics`
+
+────────────────────────────────────────
+🔹 How to study this folder
+
+Follow Skill Builder order. Each topic is its own file.
+
+| #  | File | Focus |
+| -- | ---- | ----- |
+| 01 | `01_What_is_AI-DLC_and_Why` | Problem AI-DLC solves |
+| 02 | `02_Three_Ways_People_Use_AI` | Assisted vs Managed vs Driven |
+| 03 | `03_Core_Artefacts_Vocabulary` | Intent, Unit, Bolt, Walking Skeleton… |
+| 04 | `04_Three_Phases` | Inception → Construction → Operations |
+| 05 | `05_Key_Principles` | 10 foundation themes |
+| 06 | `06_Workflow_and_Collaboration` | Continuous flow + decision speed |
+| 07 | `07_One_Way_and_Two_Way_Doors` | Reversible vs irreversible decisions |
+| 08 | `08_Best_Practices` | 7 practice themes + anti-patterns |
+| 09 | `09_Planning_Implementation_Measurement` | Ready check + how to measure |
+| 10 | `10_Inception_Deep_Dive` | Mob Elaboration, Units, Bolts |
+| 11 | `11_Construction_Deep_Dive` | Walking Skeleton, Mob Construction |
+| 12 | `12_Operations` | Deploy, observe, AI suggests / human approves |
+| 13 | `13_Greenfield_vs_Brownfield` | New build vs reverse-engineer legacy |
+| 14 | `14_Connect_to_Java_Spring_AWS` | Map process → your stack |
+| 15 | `15_Interview_Q_and_A` | Glossary + 30-second answer |
+| 16 | `16_Pro_Playbook` | Step-by-step implement AI-DLC |
+| 17 | `17_Prompt_Patterns_and_Anti_Patterns` | Pro prompts + what to avoid |
+| 18 | `18_Study_Practice_Checklist` | Badge path + practice DoD |
+
+────────────────────────────────────────
+🔹 Skill Builder learning path (official order)
+
+1. Introduction — what / why
+2. Evolution from traditional SDLC
+3. Principles
+4. Workflow & collaboration (incl. one-way vs two-way doors)
+5. Best practices
+6. Planning, implementation & measurement
+7. Inception deep dive
+8. Construction deep dive
+→ Assessment → Knowledge Badge
+
+Workshop (hands-on): greenfield ideation portal lab (longer)
+
+────────────────────────────────────────
+⭐ 30-second answer (full version in `15_Interview_Q_and_A`)
+
+“AI-DLC is AWS’s AI-driven development lifecycle. AI leads planning and generation;
+humans keep oversight. Work flows Intent → Units → Bolts across Inception, Construction,
+and Operations, with Mob Elaboration/Construction and a Walking Skeleton to prove the
+end-to-end path early. It’s different from only using AI as a coding assistant.”
+
+Golden rule for practice (see `16_Pro_Playbook`):
+  AI writes a PLAN → YOU approve → AI executes ONE step → YOU verify → next step

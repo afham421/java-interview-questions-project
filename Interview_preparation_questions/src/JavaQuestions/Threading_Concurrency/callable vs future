@@ -1,0 +1,162 @@
+Callable vs Future
+
+Related: `Runnable vs Thread`, `Future_CompletableFuture/`,
+`ExecutorService`, `virtual threads`
+
+They work together, but they are not the same thing:
+  Callable = the task (what to run, returns a value)
+  Future   = the handle/result holder (how you get that value later)
+
+────────────────────────────────────────
+🔹 Quick difference
+
+| Point            | Callable                         | Future                                      |
+| ---------------- | -------------------------------- | ------------------------------------------- |
+| What it is       | Task interface                   | Result handle of an async task              |
+| Main method      | `V call() throws Exception`      | `get()`, `isDone()`, `cancel()`…            |
+| Returns value?   | Yes (generic V)                  | Yes, via `get()` when done                  |
+| Throws checked?  | Yes                              | `get()` wraps failures in ExecutionException|
+| Runs by itself?  | No — submit to Executor/Thread   | No — created when you submit a task         |
+| One-liner        | “Work to do”                     | “Promise/ticket for the result”             |
+
+────────────────────────────────────────
+🔹 1) Callable (task that returns a result)
+
+Interface: java.util.concurrent.Callable<V> (Java 5+)
+
+V call() throws Exception;
+
+Similar to Runnable, but:
+  - returns a result
+  - can throw checked exceptions
+
+Example:
+Callable<Integer> task = () -> {
+    // can throw checked Exception
+    return 10 + 20;
+};
+
+────────────────────────────────────────
+🔹 2) Future (result holder of async task)
+
+Future<V> represents the result of an asynchronous computation.
+
+You usually get it from ExecutorService.submit(...).
+
+Key methods:
+  get()                      // block until done; returns result
+  get(timeout, unit)         // block with timeout → TimeoutException
+  isDone()                   // completed? (success/cancel/exception)
+  cancel(mayInterruptIfRunning)
+  isCancelled()
+
+────────────────────────────────────────
+🔹 3) How they work together
+
+Callable = task
+Future   = ticket for that task’s result
+
+ExecutorService executor = Executors.newFixedThreadPool(2);
+
+Callable<Integer> task = () -> {
+    Thread.sleep(1000);
+    return 50;
+};
+
+Future<Integer> future = executor.submit(task);
+
+// do other work in parallel...
+
+Integer result = future.get(); // blocks until result ready
+System.out.println(result);
+
+executor.shutdown();
+
+Flow (interview):
+  1) Create Callable
+  2) Submit to ExecutorService
+  3) Receive Future
+  4) Call future.get() (or get with timeout) to retrieve result
+
+────────────────────────────────────────
+🔹 Runnable vs Callable
+
+| Feature       | Runnable              | Callable                 |
+| ------------- | --------------------- | ------------------------ |
+| Return value  | No (void run)         | Yes (V call)             |
+| Checked excs  | Cannot throw checked  | Can throw Exception      |
+| Method        | run()                 | call()                   |
+| Typical use   | Fire-and-forget       | Need result / error      |
+| With executor | submit/execute        | submit → Future<V>  |
+
+Note:
+  executor.submit(Runnable) also returns Future<?>
+  but result is null on success (no value from Runnable).
+
+────────────────────────────────────────
+🔹 Future limitations (why CompletableFuture exists)
+
+Classic Future is relatively “passive”:
+  - get() blocks
+  - hard to chain dependent async steps cleanly
+  - no built-in thenApply / thenCombine style pipeline
+  - combining many futures is verbose
+
+For modern async composition → CompletableFuture
+(thenApply, thenCompose, exceptionally, allOf, etc.)
+
+Still: Callable + Future is valid and common interview baseline.
+
+────────────────────────────────────────
+🔹 Important interview points / traps
+
+1) future.get() blocks the caller thread until done
+2) Always prefer get(timeout, unit) in production paths
+3) If Callable throws → future.get() throws ExecutionException
+   (cause = real exception)
+4) cancel(true) may interrupt running thread — task must handle interrupt
+5) Forgetting executor.shutdown() can keep JVM alive (non-daemon pool threads)
+6) Submitting many tasks: invokeAll / invokeAny
+7) Future is not the task — Callable/Runnable is the task
+8) With virtual threads (Java 21): still can use
+   Executors.newVirtualThreadPerTaskExecutor().submit(callable)
+
+────────────────────────────────────────
+🔹 invokeAll / invokeAny (quick)
+
+List<Callable<T>> tasks = ...
+List<Future<T>> futures = executor.invokeAll(tasks); // wait all
+T one = executor.invokeAny(tasks); // return first successful result
+
+────────────────────────────────────────
+🔹 When to use what?
+
+Runnable              → no result needed
+Callable + Future     → need result / checked errors from worker
+CompletableFuture     → async pipelines, callbacks, combining tasks
+Virtual-thread executor → high concurrent blocking tasks (Java 21)
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between Callable and Future?
+A: Callable defines the task that returns a value. Future is the handle
+   used to check status and retrieve that value later (usually after submit).
+
+Q: Difference between Runnable and Callable?
+A: Runnable has no return and can’t throw checked exceptions.
+   Callable returns V and can throw Exception.
+
+Q: Is Future.get() async?
+A: Getting the Future is non-blocking (task may already be running),
+   but get() itself blocks until completion (or timeout).
+
+Q: Callable vs CompletableFuture?
+A: Callable+Future = submit and wait/poll for one result.
+   CompletableFuture = richer async composition and callback-style chaining.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“Callable defines a task that returns a result; Future is the handle you use
+to retrieve that asynchronous result (typically after ExecutorService.submit).”

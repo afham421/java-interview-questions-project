@@ -1,0 +1,52 @@
+13 — Greenfield vs Brownfield
+
+Related: `10_Inception_Deep_Dive`, `11_Construction_Deep_Dive`, `16_Pro_Playbook`
+
+────────────────────────────────────────
+🔹 Greenfield (new system)
+
+Typical flow:
+  Intent
+    → Mob Elaboration
+    → Units / Bolts
+    → Walking Skeleton
+    → build out Units in Bolts
+    → Operations
+
+AI proposes Level-1 plan for greenfield shape.
+Humans cut fluff and add compliance/security gates.
+
+────────────────────────────────────────
+🔹 Brownfield (existing system)
+
+Same Inception idea (Intent, stories, Units, risks).
+
+Construction starts differently:
+  1) AI reverse-engineers static model (components + relations)
+  2) AI reverse-engineers dynamic model (main use-case flows)
+  3) YOU correct models (AI misses tribal knowledge)
+  4) Then domain / logical / code / test as usual
+
+Never let AI “rewrite the monolith” in one Bolt.
+Treat large rewrites as a sequence of one-way-door decisions with spikes.
+
+────────────────────────────────────────
+🔹 How Level-1 plan should differ
+
+Greenfield Level-1:
+  - Walking Skeleton early
+  - Unit boundaries from domain
+  - Choose initial AWS topology deliberately
+
+Brownfield Level-1:
+  - Discovery / model elevation Bolts first
+  - Strangler / expand-contract paths
+  - Explicit non-goals (“no big-bang rewrite”)
+  - Risk register heavy on regressions
+
+────────────────────────────────────────
+🔹 Interview line
+
+“Greenfield starts with Intent → skeleton → Units.
+ Brownfield starts by elevating existing static/dynamic models,
+ then humans correct them before AI-driven Construction.”

@@ -1,0 +1,168 @@
+Runnable vs Thread
+
+Related: `thread.start() vs thread.run()`, `ways of threads usage`,
+`Threads_LifeCycle`, `virtual threads`
+
+Both are ways to define work for a thread. Interview favorite:
+“Which is better — extend Thread or implement Runnable?” → prefer Runnable.
+
+────────────────────────────────────────
+🔹 Quick difference
+
+| Point                    | extends Thread              | implements Runnable              |
+| ------------------------ | --------------------------- | -------------------------------- |
+| What it is               | Class IS-A Thread           | Task that CAN run on a Thread    |
+| Inheritance              | Uses your only extends slot | Can still extend another class   |
+| Separation of concerns   | Task + thread mixed         | Task separate from thread        |
+| Reuse task on pools      | Awkward                     | Natural (ExecutorService)        |
+| Multiple inheritance     | Can’t extend other class    | Can extend + implement Runnable  |
+| Sharing same task        | One Thread subclass instance usually tied to one thread | Same Runnable can be given to many Threads |
+| Preferred in real apps?  | Rarely                      | Yes                              |
+
+────────────────────────────────────────
+🔹 1) Extending Thread
+
+class MyThread extends Thread {
+    public void run() {
+        System.out.println("Running in: " + Thread.currentThread().getName());
+    }
+}
+
+MyThread t = new MyThread();
+t.start();   // creates/schedules new thread; JVM calls run()
+
+Pros:
+  - Very simple for demos
+
+Cons:
+  - You cannot extend another class (Java single inheritance)
+  - Couples “what to do” with “how to run”
+  - Harder to submit same logic to thread pools cleanly
+
+────────────────────────────────────────
+🔹 2) Implementing Runnable (preferred)
+
+class MyTask implements Runnable {
+    public void run() {
+        System.out.println("Running in: " + Thread.currentThread().getName());
+    }
+}
+
+Thread t = new Thread(new MyTask());
+t.start();
+
+Or lambda (Java 8+):
+Thread t = new Thread(() -> System.out.println("task"));
+t.start();
+
+Pros:
+  - Can extend another business class and still be runnable
+  - Clear separation: Runnable = task, Thread = worker
+  - Works naturally with ExecutorService / thread pools
+  - Same task instance can be reused / composed better
+
+────────────────────────────────────────
+🔹 Important: Runnable alone does NOT start a thread
+
+Runnable only defines the job (run()).
+
+To run concurrently you still need:
+  new Thread(runnable).start();
+  or executor.submit(runnable);
+  or Thread.startVirtualThread(runnable);  // Java 21
+
+Calling runnable.run() yourself = normal method call on current thread
+(same trap as Thread.run()).
+
+────────────────────────────────────────
+🔹 How Thread uses Runnable internally (interview depth)
+
+new Thread(runnable) stores the Runnable.
+When start() is called, the new thread executes Thread.run(),
+which calls your runnable.run() if target is set.
+
+So:
+  - Extending Thread → override Thread.run()
+  - Runnable → pass task into Thread; Thread.run() delegates to it
+
+────────────────────────────────────────
+🔹 ExecutorService (production style)
+
+Prefer this over manual new Thread(...) in apps:
+
+ExecutorService pool = Executors.newFixedThreadPool(4);
+pool.submit(new MyTask());          // Runnable
+pool.submit(() -> doWork());        // lambda
+pool.shutdown();
+
+Or Java 21:
+try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    exec.submit(new MyTask());
+}
+
+Why better:
+  - Reuses workers / controls concurrency
+  - Lifecycle management
+  - Fits Spring @Async / server thread models better than raw Thread subclasses
+
+────────────────────────────────────────
+🔹 Callable vs Runnable (extra interview point)
+
+Runnable:
+  void run() — no return value, can’t throw checked exceptions
+
+Callable<V>:
+  V call() throws Exception — returns result, used with Future
+
+ExecutorService:
+  submit(Runnable) → Future<?>
+  submit(Callable) → Future<V>
+
+────────────────────────────────────────
+🔹 When would anyone extend Thread?
+
+Mostly:
+  - Learning / quick demos
+  - Very special Thread subclass behavior (rare)
+
+In interviews / production answers, say:
+  “I implement Runnable (or Callable) and run it via ExecutorService
+   or virtual threads — not by extending Thread.”
+
+────────────────────────────────────────
+🔹 Common traps
+
+1) implements Runnable but forget start() → no new thread
+2) t.run() instead of t.start() → runs on main
+3) “Runnable is faster than Thread” → not the point; design flexibility matters
+4) Extending Thread just to share fields across jobs → use a shared task object + pool instead
+5) Creating unlimited new Thread() per request → prefer pools / virtual threads
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between Runnable and Thread?
+A: Thread is a worker (execution mechanism). Runnable is a task (unit of work).
+   Extending Thread mixes both. Implementing Runnable keeps task separate and
+   is preferred.
+
+Q: Which is better and why?
+A: Runnable — supports extending another class, cleaner design, works with
+   executors/pools, better reuse.
+
+Q: Does implementing Runnable create a thread?
+A: No. You still need Thread.start(), an executor, or virtual-thread start.
+
+Q: Can we extend Thread and implement Runnable together?
+A: Technically yes, but pointless/confusing. Pick one model; prefer Runnable.
+
+Q: Runnable vs Callable?
+A: Runnable = no result. Callable = returns value + checked exceptions via Future.
+
+────────────────────────────────────────
+✅ Interview short answer
+
+“Thread is the execution vehicle; Runnable is the task. Prefer implementing
+Runnable (or Callable) and submitting it to an ExecutorService or starting a
+virtual thread. Extending Thread works for demos but wastes inheritance and
+couples task logic to the thread class.”

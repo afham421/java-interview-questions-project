@@ -7,7 +7,7 @@ Full project map: `../../PROJECT_CLASSIFICATION`
 | MapSetHashMapHashSetListArray  | HashMap, HashSet, List, ArrayList, Queue, Stack…    |
 | Streams                        | Stream API, map/flatMap, parallel stream            |
 | Future_CompletableFuture       | Future, CompletableFuture chaining                  |
-| Threading_Concurrency          | Thread, sync, deadlock, volatile, virtual threads   |
+| Threading_Concurrency          | Thread, sync, locks, deadlock, volatile, virtual threads |
 | Exceptions                     | Exception types, throw/throws, finally              |
 | Static_Variables               | static, instance vs class variables                 |
 | String                         | String / Buffer / Builder, immutability, intern     |
@@ -21,6 +21,8 @@ Full project map: `../../PROJECT_CLASSIFICATION`
 | DSA                            | Algorithms / practice problems                      |
 | GenericsExamples               | Generics                                            |
 | Java_17_features               | Modern Java (switch, pattern matching, Date-Time)   |
+| Java_21_features               | Java 21 (virtual threads, sequenced collections…)   |
+| sequenced_collections          | Java 21 SequencedCollection / Set / Map API         |
 | java_tricky_question           | Tricky questions                                    |
 | MethodChaining                 | Method chaining demo                                |
 | ShallowCopyVsDeepCopy          | Shallow vs deep copy                                |

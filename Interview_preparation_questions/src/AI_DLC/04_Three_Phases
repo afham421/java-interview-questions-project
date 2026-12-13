@@ -1,0 +1,79 @@
+04 — Three Phases (Inception / Construction / Operations)
+
+Related: `10_Inception_Deep_Dive`, `11_Construction_Deep_Dive`, `12_Operations`
+
+────────────────────────────────────────
+🔹 Big picture
+
+AI-DLC work flows across three phases with continuous collaboration
+and minimal silo handoffs. Humans stay at decision gates.
+
+  Inception → Construction → Operations
+       ↑______________ feedback / learn ______________|
+
+────────────────────────────────────────
+🔹 1) Inception
+
+Input:
+  Business Intent (rough goal)
+
+Ritual:
+  Mob Elaboration (team + AI, hours not weeks)
+
+AI + humans produce:
+  - Clarified requirements / stories + AC
+  - Units (value slices)
+  - NFRs
+  - Risks + mitigations
+  - Suggested Bolts (Bolt 0 = Walking Skeleton)
+  - Measurement criteria
+
+Exit question:
+  “Can we explain Units and risks without opening code?”
+
+────────────────────────────────────────
+🔹 2) Construction
+
+Input:
+  Units + stories + NFRs + risks
+
+Ritual:
+  Mob Construction (team + AI design/build/decide)
+
+Flow per Unit (repeated in Bolts):
+  domain design → logical design / ADRs → code + tests → deployment units
+
+First Bolt often:
+  Walking Skeleton — prove thin real E2E path before big build
+
+Brownfield special start:
+  reverse-engineer static + dynamic models from existing code
+  (humans correct tribal knowledge AI will miss)
+
+────────────────────────────────────────
+🔹 3) Operations
+
+Deploy, observe, maintain.
+
+AI:
+  reads metrics / logs / traces
+  suggests actions (scale, fix, query slow SQL)
+
+Humans:
+  approve before risky ops changes
+  own incident accountability
+
+Link to your notes:
+  CPU scale-out policies → `src/AWS/AWS EC2`
+  DB care → `AWS RDS Managed Database`
+  artifacts / uploads → `S3 Bucket Basics`
+
+────────────────────────────────────────
+🔹 Continuous flow reminder
+
+Some materials stress:
+  - fewer stage gates that only create waiting
+  - keep human checkpoints that actually protect quality
+  - collocate decisions (PO + dev + security + ops) so AI speed is not wasted
+
+See also: `06_Workflow_and_Collaboration`, `07_One_Way_and_Two_Way_Doors`

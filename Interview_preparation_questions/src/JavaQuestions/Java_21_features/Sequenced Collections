@@ -1,0 +1,121 @@
+Sequenced Collections (Java 21)
+
+Related: List, Deque, LinkedHashSet, LinkedHashMap, SortedSet/NavigableMap
+
+────────────────────────────────────────
+🔹 What are Sequenced Collections?
+
+Sequenced collections are collections with a defined encounter order
+(first element → last element).
+
+Java 21 added a common API so ordered collections share the same methods
+for first/last access and reversed views.
+
+Before Java 21:
+  List, Deque, LinkedHashSet, SortedSet all had order,
+  but no shared interface for getFirst()/getLast()/reversed().
+
+────────────────────────────────────────
+🔹 New interfaces
+
+SequencedCollection  → ordered collection (extends Collection)
+SequencedSet         → ordered set (extends Set + SequencedCollection)
+SequencedMap         → map with ordered entries (extends Map)
+
+Hierarchy idea:
+  Collection
+    └── SequencedCollection
+          └── List
+          └── SequencedSet → Set
+                └── SortedSet → NavigableSet
+
+  Map
+    └── SequencedMap
+          └── SortedMap → NavigableMap
+
+────────────────────────────────────────
+🔹 Common methods
+
+SequencedCollection / SequencedSet:
+  getFirst()
+  getLast()
+  addFirst(e)
+  addLast(e)
+  removeFirst()
+  removeLast()
+  reversed()     // reversed view
+
+SequencedMap:
+  firstEntry()
+  lastEntry()
+  putFirst(k, v)
+  putLast(k, v)
+  pollFirstEntry()
+  pollLastEntry()
+  sequencedKeySet()
+  sequencedValues()
+  sequencedEntrySet()
+  reversed()
+
+────────────────────────────────────────
+🔹 Who implements them?
+
+| Type            | Sequenced? | Notes                          |
+| --------------- | ---------- | ------------------------------ |
+| ArrayList       | Yes (List) | encounter = index order        |
+| LinkedList      | Yes        | List + Deque                   |
+| LinkedHashSet   | Yes        | insertion order                |
+| TreeSet         | Yes        | sorted order                   |
+| LinkedHashMap   | Yes        | insertion/access order         |
+| TreeMap         | Yes        | sorted by key                  |
+| HashSet/HashMap | No         | no defined encounter order     |
+
+────────────────────────────────────────
+🔹 Example
+
+import java.util.*;
+
+public class SequencedDemo {
+    public static void main(String[] args) {
+        SequencedCollection<String> list = new ArrayList<>();
+        list.addFirst("A");
+        list.addLast("B");
+        list.addLast("C");
+
+        System.out.println(list.getFirst()); // A
+        System.out.println(list.getLast());  // C
+        System.out.println(list.reversed()); // [C, B, A]
+
+        SequencedMap<String, Integer> map = new LinkedHashMap<>();
+        map.putFirst("x", 1);
+        map.putLast("y", 2);
+        System.out.println(map.firstEntry()); // x=1
+        System.out.println(map.reversed());   // {y=2, x=1}
+    }
+}
+
+────────────────────────────────────────
+🔹 Why useful in interviews / real code?
+
+- One API for “first/last” across List/Deque/LinkedHash* / Sorted*
+- reversed() gives a view (not always a new copy)
+- Cleaner than type-specific calls / iterator hacks
+- Fits Java 21 modernization answers with virtual threads, records, etc.
+
+────────────────────────────────────────
+🔹 Important notes
+
+1) reversed() is typically a view — changes can reflect on original.
+2) getFirst()/getLast() throw NoSuchElementException if empty
+   (unlike Optional-style APIs).
+3) HashSet / HashMap are NOT sequenced — no stable order.
+4) For SortedSet/SortedMap, “first/last” follow sort order, not insert order.
+
+────────────────────────────────────────
+✅ Interview short answer
+
+“Sequenced Collections in Java 21 unify ordered collections under interfaces
+like SequencedCollection, SequencedSet, and SequencedMap. They provide common
+methods such as getFirst(), getLast(), addFirst(), addLast(), and reversed(),
+so List, LinkedHashSet, TreeSet, LinkedHashMap, and similar types share one
+ordered-collection API.”

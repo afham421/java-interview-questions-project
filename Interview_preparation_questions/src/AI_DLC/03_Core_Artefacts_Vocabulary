@@ -1,0 +1,72 @@
+03 — Core Artefacts (Vocabulary)
+
+Related: `04_Three_Phases`, `10_Inception_Deep_Dive`, `11_Construction_Deep_Dive`
+
+────────────────────────────────────────
+🔹 Must-know terms
+
+| Term | Meaning (plain) | Old Agile cousin |
+| ---- | --------------- | ---------------- |
+| Intent | High-level goal (“what we want”) | Epic / product goal |
+| Unit | Self-contained chunk of value from Intent | Epic / bounded-context slice |
+| Bolt | Fast build–validate cycle (hours/days) | Sprint (but much shorter) |
+| User Story | Contract of what to build | User story (kept) |
+| Acceptance Criteria | Testable “done” for a story | AC (kept, stricter) |
+| Walking Skeleton | First thin end-to-end working slice | Spike + vertical slice |
+| Mob Elaboration | Whole team + AI refine requirements together | Long backlog workshops → hours |
+| Mob Construction | Team + AI design/build/decide together | Mob programming + design |
+| NFR | Non-functional requirements (latency, security…) | NFR / quality attributes |
+| Deployment Unit | Package you can deploy (jar, container, IaC) | Release artefact |
+
+────────────────────────────────────────
+🔹 How they nest (memorize this shape)
+
+  Intent
+    └── Units (cohesive slices of value)
+          └── Bolts (short build–validate loops)
+                └── Stories + AC + design + code + tests
+
+First Construction Bolt (almost always):
+  Walking Skeleton → proves real E2E path before parallel Units explode
+
+────────────────────────────────────────
+🔹 Google Maps analogy (AWS paper)
+
+  You set destination        → Intent
+  AI gives turn-by-turn plan → Level-1 plan / Bolts
+  You still decide / override turns → human gates
+
+AI navigates.
+You own the destination and the “take this exit / don’t” calls.
+
+────────────────────────────────────────
+🔹 Quality bar for each artefact
+
+Intent:
+  users + outcome + constraints + non-goals (not “build a portal”)
+
+Unit:
+  loosely coupled, highly cohesive; can explain without opening code
+
+Bolt:
+  hours/days; plan → approve → build → verify → demo
+
+Walking Skeleton:
+  runs for real (API + DB + health), not slides
+
+Story AC:
+  testable (“returns 201 + id”) not vague (“works well”)
+
+────────────────────────────────────────
+🔹 Mini quiz (say out loud)
+
+1) Intent vs Unit?
+2) Bolt vs Sprint?
+3) Why Walking Skeleton before feature Bolts?
+4) Mob Elaboration vs Mob Construction?
+
+Answers:
+1) Intent = goal; Units = value slices under that goal
+2) Same iteration idea; Bolt is much shorter because AI compresses loops
+3) Prove architecture path early; reduce big-bang risk
+4) Elaboration = requirements/Units/risks; Construction = design/build/decide

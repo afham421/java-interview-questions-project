@@ -1,0 +1,78 @@
+00 — Sr. Backend Developer (UEM/MDM) — Start Here
+
+Target role: Senior Backend Developer
+Stack focus: Java 21, Spring Boot 3, REST/gRPC, Hexagonal, PostgreSQL/PostGIS,
+Redis, Kafka, Spring Cloud Gateway, Security, K8s/OpenShift, GitLab CI
+
+────────────────────────────────────────
+🔹 How to use this folder
+
+Study order (priority):
+  01 Java 21 + Spring Boot 3
+  02 Clean / Hexagonal architecture
+  03 Resilience patterns
+  04 PostgreSQL + Flyway + multi-tenant
+  05 Redis + ShedLock + jobs
+  06 Kafka + gRPC
+  07 Spring Cloud Gateway
+  08 Security (JWT / RBAC / SAML)
+  09 Observability
+  10 Docker / K8s / GitLab / JMeter
+  11 UEM / MDM / Ivanti domain
+  12 Your story + behavioral
+  13 Rapid-fire 30-second answers
+
+Rule: For every topic, prepare:
+  1) What it is
+  2) Why we use it
+  3) How you used / would use it in this product
+  4) One failure scenario + fix
+
+────────────────────────────────────────
+🔹 JD → your experience map (speak honestly)
+
+| JD need                         | Your angle                                      |
+| ------------------------------- | ----------------------------------------------- |
+| Java / Spring Boot microservices| Strong — telecom/banking backends               |
+| REST APIs                       | Strong — DMS, B-SMS, WhiteLabel, reporting      |
+| JWT + RBAC                      | Strong — already implemented                    |
+| Kafka / messaging               | Strong — Kafka/RabbitMQ experience              |
+| Docker / Kubernetes             | Strong — containerized deploy experience        |
+| Performance + automation        | Strong — ~25% perf, ~90% manual effort cut      |
+| PostgreSQL / Flyway / PostGIS   | Prepare — you know MySQL/JPA; map concepts      |
+| Spring Boot 3 / Java 21         | Prepare — know Java 17+ features; Boot 3 deltas |
+| gRPC                            | Prepare — know REST vs gRPC tradeoffs           |
+| Hexagonal architecture          | Prepare — ports/adapters language               |
+| Resilience (CB, retry, timeout) | Prepare — Resilience4j patterns                 |
+| Redis + ShedLock                | Prepare — cache + distributed lock story        |
+| Spring Cloud Gateway            | Prepare — routing/filters/rate-limit            |
+| UEM/MDM / Ivanti                | Learn domain vocabulary (file 11)               |
+| SAML / SSO                      | Prepare basics + compare with JWT               |
+| SIEM / audit                    | Prepare structured audit event story            |
+
+Interview honesty line:
+  “I have deep Spring Boot/microservices delivery in telecom and banking.
+   For UEM/MDM vendor APIs I will ramp on domain models quickly; my strength
+   is secure, resilient integration backends.”
+
+────────────────────────────────────────
+🔹 What they are really hiring for
+
+Not only “Java coder”. They want someone who can:
+  - Integrate unreliable vendor/operator APIs safely
+  - Keep multi-tenant data correct and fast
+  - Run scheduled/async work safely on many pods
+  - Secure enterprise APIs (JWT/RBAC/SSO)
+  - Observe, debug, and release safely on K8s
+  - Mentor, review, write design docs
+
+────────────────────────────────────────
+⭐ Opening pitch (30–40 seconds)
+
+“I’m a backend Java developer with 5+ years building scalable services for
+telecom and banking on Spring Boot and microservices. I’ve delivered REST APIs,
+JWT/RBAC security, Kafka/RabbitMQ flows, Docker/Kubernetes deployments, and
+billing/charging workflows. I’ve automated heavy manual processes and improved
+performance materially. I’m strong at clean service design, secure integrations,
+and production troubleshooting — and I’m ready to apply that to UEM/MDM
+platform backends with Java 21 and Spring Boot 3.”

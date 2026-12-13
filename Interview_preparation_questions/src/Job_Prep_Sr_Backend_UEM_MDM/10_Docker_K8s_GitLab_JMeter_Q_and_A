@@ -1,0 +1,91 @@
+10 — Docker / Kubernetes / OpenShift / GitLab CI / JMeter — Interview Q&A
+
+JD: Docker images on K8s/OpenShift, GitLab CI/CD, load testing + capacity sizing
+
+────────────────────────────────────────
+🔹 Docker
+
+Q: What goes in a Spring Boot image?
+A: JRE + fat jar (or layered jar), non-root user, minimal base (Temurin/distroless),
+   health endpoint, sensible JVM flags, no secrets baked in.
+
+Q: Image best practices?
+A: Multi-stage build, pin versions, small layers, scan for CVEs,
+   don’t run as root, use .dockerignore.
+
+────────────────────────────────────────
+🔹 Kubernetes / OpenShift
+
+Q: Pod / Deployment / Service / Ingress?
+A: Pod = running container(s)
+   Deployment = replica management + rolling updates
+   Service = stable networking to pods
+   Ingress/Route = external HTTP entry (OpenShift uses Routes)
+
+Q: Liveness vs Readiness?
+A: Liveness: restart if deadlocked/stuck.
+   Readiness: stop sending traffic if not ready (warming/migrating).
+   Don’t point liveness at a dependency check that can restart-storm.
+
+Q: Config and secrets?
+A: ConfigMaps for non-secret config; Secrets/external vault for credentials.
+   Env injection or mounted files. Rotate secrets safely.
+
+Q: Horizontal scaling concerns for this JD?
+A: Stateless app pods scale out; sticky state in Redis/DB.
+   Schedulers need ShedLock/CronJob.
+   DB and vendor rate limits become bottlenecks — scale carefully.
+
+Q: OpenShift vs vanilla K8s (short)?
+A: OpenShift is K8s with enterprise security defaults, Routes, builds,
+   stricter SCC/security context. Concepts transfer; commands/UI differ.
+
+────────────────────────────────────────
+🔹 GitLab CI/CD
+
+Q: Typical pipeline stages?
+A: build → unit/integration tests → image build/scan → deploy to staging →
+   smoke tests → prod deploy (manual gate for prod).
+
+Q: What should block a release?
+A: Failed tests, critical CVE, migration failure, smoke/health failure,
+   missing migrations, failed load-test gate for risky changes.
+
+Q: Blue/green or rolling?
+A: Rolling common on K8s. For risky schema/API changes use expand/contract
+   and feature flags. Canary if available.
+
+────────────────────────────────────────
+🔹 JMeter + capacity
+
+Q: Why load test before release?
+A: Find saturation points (CPU, DB pool, Redis, vendor timeouts) before
+   customers do. Size pod count and DB capacity with evidence.
+
+Q: What scenarios do you test for UEM backend?
+A: Login/auth, device inventory list, policy assign burst, webhook ingest,
+   Kafka consumer lag under load, failure mode with vendor 500s.
+
+Q: Key metrics in load test?
+A: Throughput, p95/p99 latency, error %, saturation (pool waits),
+   GC pauses, downstream latency.
+
+Q: JVM profiling / GC tuning (nice-to-have)?
+A: Use profiler for hot methods/allocations; tune only with evidence.
+   Prefer fixing code/queries over exotic GC flags first.
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: After deploy, pods crash-loop.
+A: Check logs/events, readiness failing due to bad config/secret,
+   Flyway lock/migration conflict, OOM from wrong heap, dependency DNS.
+   Rollback quickly; fix forward with pipeline guardrails.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I package Spring Boot as Docker images, deploy on Kubernetes/OpenShift with
+proper probes and secrets, and automate build/test/deploy in GitLab CI.
+Before risky releases I load-test with JMeter to size capacity and catch
+bottlenecks early.”

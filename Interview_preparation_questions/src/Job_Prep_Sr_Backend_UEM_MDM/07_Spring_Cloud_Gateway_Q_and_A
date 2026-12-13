@@ -1,0 +1,79 @@
+07 — Spring Cloud Gateway (WebFlux) — Interview Q&A
+
+JD required: API gateway on Spring Cloud Gateway — routing, filters,
+authentication, rate limiting, downstream TLS, resilience
+
+────────────────────────────────────────
+🔹 Basics
+
+Q: What is Spring Cloud Gateway?
+A: API gateway built on Spring WebFlux (reactive) + Netty.
+   Entry point for routing, cross-cutting concerns, and edge security.
+
+Q: Why a gateway instead of clients calling services directly?
+A: Single edge for auth, rate limits, TLS termination/routing, routing rules,
+   request shaping, observability, and hiding internal topology.
+
+Q: Gateway vs Spring MVC service?
+A: Gateway is reactive/non-blocking by design (WebFlux). Don’t put heavy
+   blocking JDBC work in gateway filters. Keep it thin; business logic in
+   downstream services.
+
+────────────────────────────────────────
+🔹 Features they listed
+
+Q: Routing — how?
+A: Route = predicates + filters + URI.
+   Predicates: Path, Host, Method, Header, etc.
+   Example: /api/devices/** → device-service
+
+Q: Filters — types?
+A: Pre-filters (auth, add headers), post-filters (response headers/logging),
+   global filters vs per-route filters.
+   Examples: AddRequestHeader, Retry, RequestRateLimiter, StripPrefix.
+
+Q: Authentication at gateway?
+A: Validate JWT/SSO token at edge, reject early, pass identity claims
+   (userId/tenant/roles) to downstream via trusted headers — only if mesh/
+   network trusts the gateway. Downstream should still authorize.
+
+Q: Rate limiting at gateway?
+A: Often Redis-backed RequestRateLimiter (token bucket per key:
+   IP / clientId / tenant). Protects platform from abusive clients.
+
+Q: Downstream TLS?
+A: Gateway talks HTTPS to services or via service mesh.
+   Manage truststore/certs; no plaintext secrets in repo.
+   mTLS optional in stricter environments.
+
+Q: Resilience at gateway?
+A: Timeouts, retries (idempotent GETs carefully), circuit breaking to
+   unhealthy downstreams, connection pooling limits, bulkheads by route.
+
+────────────────────────────────────────
+🔹 Security pitfalls (senior signal)
+
+Q: Can gateway-only auth be enough?
+A: No. Gateway auth is necessary but not sufficient.
+   Services must enforce RBAC on sensitive actions; assume internal callers
+   can be malicious if network is breached.
+
+Q: Header spoofing risk?
+A: If services trust X-User-Id from anyone, attackers forge identity.
+   Accept identity headers only from gateway network path, or re-validate JWT
+   downstream.
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: One tenant floods enrollment API and slows everyone.
+A: Per-tenant rate limit at gateway, isolate noisy tenant, check downstream
+   pool saturation, return 429 with Retry-After, alert on limit breaches.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I treat Spring Cloud Gateway as a thin reactive edge: route by path,
+authenticate early, rate-limit by client/tenant, apply timeouts/retries
+carefully, and use TLS to downstreams. Business rules stay in services;
+gateway handles cross-cutting edge concerns.”

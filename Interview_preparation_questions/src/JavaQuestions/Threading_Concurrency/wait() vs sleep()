@@ -1,152 +1,192 @@
-Q: What is the difference between wait() and sleep()?
+wait() vs sleep()
 
-📌 Real-life Analogy:
-sleep(): Aap ne alarm lagaya aur so gaye — kisi ko bataya nahi.
-wait(): Aap kehte ho: "Mujhe uthana jab kaam ho jaye" — jab tak koi notify na kare.
+Related: `Synchronized`, `Syncronized_interThread_communication.java`,
+`Threads_LifeCycle`, `start() and run()`
 
-One line:
-sleep() = timed pause (keeps lock). wait() = wait for signal (releases lock; needs synchronized).
+Classic interview question.
 
-────────────────────────────────────────
-🔹 Thread.sleep(ms)
-
-Defined in: java.lang.Thread (static method).
-
-What it does:
-- Puts the **current** thread to sleep for given time
-- Does NOT release any monitor/lock it already holds
-- After time expires (or interrupt) → becomes Runnable again
-
-Usage:
-Thread.sleep(2000); // sleep current thread 2 seconds
-
-Checked Exception: InterruptedException
-
-👉 Use when you only want a timed delay.
-
-Interview trap:
-someThread.sleep(1000) still sleeps the **current** thread (sleep is static).
-Always write Thread.sleep(...).
+One-liner first:
+  sleep() = timed pause (keeps lock).
+  wait()  = wait for signal (releases lock; needs synchronized).
 
 ────────────────────────────────────────
-🔹 Object.wait() / wait(ms)
-
-Defined in: java.lang.Object (every object has a monitor).
+🔹 1) sleep() — pause a thread
 
 What it does:
-- Current thread waits until:
-  - another thread calls notify() / notifyAll() on the **same** object, OR
-  - optional timeout expires
-- Releases the monitor/lock on that object while waiting
-- Before continuing after wake-up, it must **re-acquire** the same lock
+  Pauses the current thread for a fixed time
+  Does NOT release any monitor/lock it already holds
+  After time (or interrupt) → becomes RUNNABLE again
 
-Usage (MUST own the monitor):
+Where:
+  Thread.sleep(ms) / sleep(ms, ns)
+  Static method of Thread
+
+State:
+  TIMED_WAITING
+
+Example:
+synchronized (this) {
+    Thread.sleep(2000);
+    // lock is STILL held during sleep
+}
+
+Use for:
+  delays, retries backoff, simulating work
+  NOT for waiting on a condition from another thread
+
+────────────────────────────────────────
+🔹 2) wait() — inter-thread communication
+
+What it does:
+  Current thread waits until notify()/notifyAll() (or timeout/interrupt)
+  Releases the monitor on that object while waiting
+  Before continuing after wake-up, must re-acquire the same lock
+
+Where:
+  Object.wait() / wait(timeout)
+  Must be called inside synchronized on the SAME object
+
+State:
+  WAITING (no timeout) or TIMED_WAITING (wait(timeout))
+
+Example:
 synchronized (lock) {
-    lock.wait(); // releases lock, waits, then re-acquires before returning
+    while (!ready) {
+        lock.wait(); // releases lock, waits, then re-acquires before return
+    }
 }
 
 Without synchronized → IllegalMonitorStateException
 
-Checked Exception: InterruptedException
+────────────────────────────────────────
+🔹 3) Key differences
 
-👉 Use for inter-thread communication (producer-consumer).
+| Feature              | wait()                          | sleep()                    |
+| -------------------- | ------------------------------- | -------------------------- |
+| Belongs to           | Object                          | Thread                     |
+| Releases monitor?    | Yes (while waiting)             | No                         |
+| Needs synchronized?  | Yes (on that object)            | No                         |
+| Wakes up by          | notify / notifyAll / timeout / interrupt | time expiry / interrupt |
+| Purpose              | Thread coordination / conditions| Timed pause                |
+| Typical state        | WAITING / TIMED_WAITING         | TIMED_WAITING              |
+| Spurious wakeup care | Use while(condition)            | N/A                        |
 
 ────────────────────────────────────────
-❓ CONFUSION CLEAR: In which scenario does wait() release the lock?
+🔹 4) What happens to the lock? (core)
 
-ONLY this scenario:
-Thread is INSIDE synchronized, then calls wait() on that same lock object.
+sleep() inside synchronized:
+synchronized (obj) {
+    Thread.sleep(1000); // still holds obj lock
+}
+→ other threads wanting obj stay BLOCKED
 
-What happens step by step:
+wait() inside synchronized:
+synchronized (obj) {
+    obj.wait(); // releases obj lock while waiting
+}
+→ other threads can enter synchronized(obj)
+→ after notify, waiter re-acquires lock then continues
 
-synchronized (lock) {          // 1) Thread-A TAKES the lock
-    while (!ready) {
-        lock.wait();           // 2) Thread-A RELEASES the lock here and sleeps
-                               //    (so Thread-B can enter synchronized)
-    }
-    // 3) After notify: Thread-A wakes, RE-TAKES the lock, then continues
-    doWork();
-}                              // 4) Leaving synchronized → lock released normally
+────────────────────────────────────────
+🔹 5) Illegal usage (trap)
 
-Timeline example (Shared object lock):
+❌ wait();  // outside synchronized → IllegalMonitorStateException
 
-Time  Event
-----  -----
-T1    Consumer enters synchronized → Consumer HOLDS lock
-T2    available == false → consumer calls wait()
-      → Consumer RELEASES lock and waits   ★ this is the release scenario
-T3    Producer enters synchronized (possible only because consumer released)
-T4    Producer sets available=true, calls notify()
-T5    Consumer is notified, but must wait to get lock again
-T6    Producer exits synchronized → releases lock
-T7    Consumer RE-ACQUIRES lock → exits wait() → continues consume()
-
-So:
-- wait() releases lock → YES, immediately when wait() is called (while waiting)
-- sleep() inside synchronized → NO, lock stays with the sleeping thread
-
-Compare side by side:
-
-synchronized (lock) {
-    Thread.sleep(5000); // holds lock 5 sec → OTHER threads BLOCKED on this lock
+✅
+synchronized (this) {
+    wait();
 }
 
-synchronized (lock) {
-    lock.wait();        // releases lock → OTHER threads CAN enter
+Also trap:
+  synchronized (a) { b.wait(); } // wrong unless you also own b’s monitor
+  Must synchronize on the same object you call wait/notify on.
+
+────────────────────────────────────────
+🔹 6) Always wait in a while loop
+
+while (!condition) {
+    lock.wait();
 }
 
-Rule:
-wait() release = “I am waiting for a condition, so I give the lock away until someone signals me.”
+Why not if?
+  - Spurious wakeups possible
+  - Condition may still be false after wake
+  - Multiple waiters / notifyAll races
 
 ────────────────────────────────────────
-🔑 Main Differences
+🔹 7) Producer–Consumer sketch
 
-| Feature                    | sleep()                         | wait()                                      |
-| -------------------------- | ------------------------------- | ------------------------------------------- |
-| Belongs to                 | Thread class                    | Object class                                |
-| Lock behavior              | Does **not** release lock       | **Releases** lock while waiting             |
-| synchronized required?     | No                              | **Yes** (must own monitor)                  |
-| Wakes up by                | time / interrupt                | notify / notifyAll / timeout / interrupt    |
-| Purpose                    | timed pause                     | thread coordination                         |
-| Which thread               | always current thread           | current thread waiting on that object       |
-
-────────────────────────────────────────
-Example (Producer-Consumer) — while, not if
-
-class Shared {
-    private boolean available = false;
-
-    public synchronized void produce() throws InterruptedException {
-        while (available) {   // while protects against spurious wakeup
-            wait();
-        }
-        System.out.println("Produced");
-        available = true;
-        notify(); // or notifyAll() if multiple waiters
+// Consumer
+synchronized (queue) {
+    while (queue.isEmpty()) {
+        queue.wait();
     }
-
-    public synchronized void consume() throws InterruptedException {
-        while (!available) {
-            wait();
-        }
-        System.out.println("Consumed");
-        available = false;
-        notify();
-    }
+    consume(queue.remove());
 }
 
-Why while (not if)?
-Spurious wakeup / multiple waiters — always re-check the condition after wait() returns.
-
-notify() vs notifyAll():
-- notify()     → wakes one waiting thread
-- notifyAll()  → wakes all; they compete for the lock (safer when unsure)
+// Producer
+synchronized (queue) {
+    queue.add(item);
+    queue.notify(); // or notifyAll() if multiple waiters/conditions
+}
 
 ────────────────────────────────────────
-✅ In short
-- sleep() → delay only; lock stays held
-- wait()  → communicate; lock released; must be in synchronized
+🔹 8) Interrupt behavior
 
-✅ 30-second answer
-“sleep is Thread’s timed pause and does not release locks. wait is Object’s coordination API: call it inside synchronized, it releases the monitor until notify/notifyAll/timeout,
-then re-acquires the lock. Use sleep for delay, wait/notify for producer-consumer style signaling.”
+Both sleep() and wait() throw InterruptedException if interrupted.
+
+Best practice:
+  catch (InterruptedException e) {
+      Thread.currentThread().interrupt(); // restore flag
+      // exit or handle cancellation
+  }
+
+────────────────────────────────────────
+🔹 9) notify() vs notifyAll()
+
+notify()     → wakes one waiting thread (unspecified which)
+notifyAll()  → wakes all waiting on that monitor
+Prefer notifyAll() when multiple conditions/waiters share one lock
+(unless you carefully designed single-waiter protocol)
+
+────────────────────────────────────────
+🔹 10) Related: join()
+
+t.join() waits for thread t to finish (WAITING / TIMED_WAITING).
+Different purpose from sleep/wait condition signaling.
+See lifecycle notes.
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between wait and sleep?
+A: wait releases the monitor and waits for notification (needs synchronized).
+   sleep pauses for a time and keeps any held locks.
+
+Q: Why must wait be in synchronized?
+A: To own the monitor; otherwise IllegalMonitorStateException.
+   Also avoids lost-signal races around condition checks.
+
+Q: Does sleep release locks?
+A: No.
+
+Q: wait vs wait(timeout)?
+A: wait() waits indefinitely; wait(timeout) can wake on timeout too
+   (still use while for condition).
+
+Q: Can sleep be used for producer-consumer coordination?
+A: Bad idea. Use wait/notify (or BlockingQueue) so you wait on a condition,
+   not a blind delay.
+
+────────────────────────────────────────
+🟢 Summary
+
+- sleep() → timing/delays; keeps locks
+- wait()  → coordination; releases lock; needs synchronized + while
+- Never mix them blindly
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“wait() releases the lock and waits for notification, while sleep() pauses
+the thread for a fixed time without releasing any lock.”

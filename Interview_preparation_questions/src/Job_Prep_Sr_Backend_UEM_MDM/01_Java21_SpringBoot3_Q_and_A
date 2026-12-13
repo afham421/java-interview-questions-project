@@ -1,0 +1,147 @@
+01 — Java 21 + Spring Boot 3 — Interview Q&A
+
+Related: your Java 17 notes; Spring Boot ecosystem experience;
+`src/JavaQuestions/Java_21_features/Sequenced Collections`
+`src/JavaQuestions/Java_21_features/virtual threads`
+`src/JavaQuestions/Threading_Concurrency/virtual threads`
+
+────────────────────────────────────────
+🔹 Must-know Q&A
+
+Q: Why Java 21 for this role?
+A: LTS with modern concurrency (Virtual Threads), pattern matching, records,
+   sequenced collections, and better GC/runtime. Fits high-I/O backends that
+   call many vendor APIs.
+
+Q: Java 8 vs 17 vs 21 — what do you actually use?
+A: 8: streams/lambdas/Optional baseline.
+   17: records, sealed classes, text blocks, switch expressions.
+   21: virtual threads, sequenced collections, pattern matching for switch,
+       improved GC defaults. Prefer 21 for new Spring Boot 3 services.
+
+Q: What are Virtual Threads?
+A: Lightweight threads managed by the JVM (Project Loom), stabilized in Java 21.
+   Unlike platform threads, they are not 1:1 with OS threads. You can run
+   very large numbers of them cheaply for concurrent I/O work.
+
+Q: Platform thread vs Virtual thread?
+A: Platform thread = classic OS-backed thread. Default stack is often about
+   ~1MB per thread (JVM/OS dependent; tunable with -Xss) → expensive at scale.
+   Virtual thread = JVM-scheduled. Does NOT reserve ~1MB each. Uses a small
+   growable stack (often only KB-range while shallow) and mounts on a carrier
+   platform thread while running. On blocking I/O it can unmount and free the
+   carrier for other virtual threads.
+
+Q: When should you use Virtual Threads?
+A: I/O-bound work: HTTP calls to vendors (UEM/Ivanti), DB calls, file/network
+   waits, many concurrent requests per pod.
+   Not for heavy CPU-bound work (encryption storms, big in-memory compute) —
+   use a bounded platform-thread pool / parallel streams carefully instead.
+
+Q: How do you create Virtual Threads?
+A: Thread.ofVirtual().start(runnable);
+   Thread.startVirtualThread(runnable);
+   Executors.newVirtualThreadPerTaskExecutor();
+   In Spring Boot 3.2+: spring.threads.virtual.enabled=true (Tomcat/Jetty
+   request handling on virtual threads where supported).
+
+Q: Why are they good for this UEM backend job?
+A: Services call many slow external APIs. Virtual threads let you write simple
+   blocking code while handling high concurrency, instead of complex reactive
+   code everywhere. Still combine with timeouts/circuit breakers.
+
+Q: What is pinning? Why does it matter?
+A: A virtual thread is “pinned” to its carrier if it blocks inside synchronized
+   or some native frames — carrier can’t be released. Too much pinning reduces
+   benefit. Prefer java.util.concurrent locks over synchronized for long I/O
+   sections; avoid long blocking in synchronized blocks.
+
+Q: Virtual Threads interview traps?
+A: 1) Not faster CPU — only helps blocked waiting.
+   2) Huge thread-locals can waste memory with millions of VTs.
+   3) Unlimited fan-out can still overload DB/vendor — use bounds/bulkheads.
+   4) synchronized + blocking I/O can pin carriers.
+   5) Don’t replace all pools blindly without load testing.
+
+Q: Virtual Threads vs WebFlux/reactive?
+A: Reactive: excellent for streaming/back-pressure, but harder to write/debug.
+   Virtual threads: keep imperative style, scale blocking I/O.
+   Gateway (WebFlux) can stay reactive; domain services often fit VT + blocking
+   JDBC/HTTP well.
+
+Q: What are Sequenced Collections?
+A: Java 21 interfaces for collections with a defined encounter order
+   (first → last): SequencedCollection, SequencedSet, SequencedMap.
+   They unify first/last access and reversed views across List, Deque,
+   LinkedHashSet/Map, SortedSet/Map, etc.
+
+Q: Why were Sequenced Collections added?
+A: Before Java 21, ordered types had no shared API for getFirst()/getLast()/
+   reversed(). Now one consistent API instead of type-specific workarounds.
+
+Q: Important Sequenced Collection methods?
+A: getFirst(), getLast(), addFirst(), addLast(), removeFirst(), removeLast(),
+   reversed().
+   For maps: firstEntry(), lastEntry(), putFirst(), putLast(), reversed().
+
+Q: Which types are sequenced? Which are not?
+A: Yes: ArrayList, LinkedList, LinkedHashSet, TreeSet, LinkedHashMap, TreeMap.
+   No: HashSet, HashMap (no defined encounter order).
+
+Q: Interview trap about reversed()?
+A: reversed() is usually a view of the same collection, not always a copy.
+   getFirst()/getLast() throw NoSuchElementException if empty.
+
+Q: What changed in Spring Boot 3?
+A: Requires Java 17+, Jakarta EE namespace (javax → jakarta),
+   stronger Observability (Micrometer Observation), Security 6,
+   native/AOT improvements, and updated Spring Cloud stack.
+   Migration pain: package renames, deprecated APIs, security config style.
+
+Q: Spring Boot 3 ecosystem pieces they listed — one line each
+A: MVC = request handling
+   Data JPA/Hibernate = ORM/persistence
+   Security 6 = authn/authz filter chain
+   Validation = Bean Validation (@Valid)
+   Actuator = health/metrics/info endpoints
+   Cache = @Cacheable abstraction (often Redis)
+   AOP = cross-cutting (logging, metrics, transactions)
+   Scheduling = @Scheduled jobs
+
+Q: How do you design REST APIs in Spring Boot?
+A: Resource-oriented URLs, proper verbs/status codes, DTOs (not entities),
+   validation, problem+json / consistent error model, pagination/filtering,
+   idempotency for unsafe retries, OpenAPI docs.
+
+Q: Entity vs DTO — why separate?
+A: Entities are persistence model; DTOs are API contract.
+   Separating avoids leaking DB shape, lazy-load surprises, and breaking
+   clients when schema evolves.
+
+Q: How do you test Spring Boot services?
+A: JUnit 5 + Mockito for unit tests.
+   @WebMvcTest for controllers.
+   @DataJpaTest for repositories.
+   @SpringBootTest for integration slices.
+   Testcontainers for Postgres/Kafka/Redis when environment realism matters.
+
+────────────────────────────────────────
+🔹 Scenario questions
+
+Q: Service calls 5 slow vendor APIs. Thread pool saturates. What do you do?
+A: Timeouts + bulkheads first. Consider virtual threads or async + bounded
+   concurrency. Cache stable responses in Redis. Circuit breaker to fail fast.
+   Measure with Micrometer before/after.
+
+Q: How would you migrate a Boot 2 app to Boot 3?
+A: Java 17 baseline → dependency upgrade → javax→jakarta → fix security config
+   → run tests → check Actuator/metrics → canary deploy. Don’t big-bang
+   business rewrites in the same change.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I build backends on modern Java and Spring Boot. For this role I’d target
+Java 21 + Boot 3: records/sealed types for clear models, virtual threads for
+I/O-heavy integrations, and the Boot 3 stack — MVC, JPA, Security 6,
+Validation, Actuator, Cache, AOP, Scheduling — with solid JUnit/Mockito tests.”

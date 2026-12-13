@@ -1,0 +1,87 @@
+02 — Clean / Hexagonal Architecture — Interview Q&A
+
+JD line: “Clean/hexagonal architecture (keep external systems behind adapters)”
+
+────────────────────────────────────────
+🔹 Core ideas
+
+Q: What is Hexagonal Architecture (Ports & Adapters)?
+A: Domain/application logic in the center. Outside world talks through ports
+   (interfaces). Adapters implement those ports (REST, gRPC, Kafka, DB, Ivanti).
+   Goal: business rules don’t depend on frameworks or vendors.
+
+Q: Clean Architecture vs Hexagonal?
+A: Same family. Clean stresses dependency rule (inner layers don’t know outer).
+   Hexagonal stresses ports/adapters around a core. In interviews, say:
+   “I keep domain pure; infra is replaceable adapters.”
+
+Q: What is a Port?
+A: Interface defining what the core needs or exposes.
+   Inbound port: use-case API (e.g. EnrollDeviceUseCase).
+   Outbound port: dependency the core needs (e.g. DeviceInventoryPort).
+
+Q: What is an Adapter?
+A: Concrete tech that implements a port.
+   Driving adapter: REST controller, Kafka consumer, scheduler.
+   Driven adapter: JPA repo, Redis client, Ivanti HTTP client, Kafka producer.
+
+Q: Why does this matter for UEM/MDM integrations?
+A: Vendor APIs (Ivanti, MTD, operator BSS) change and fail.
+   If vendor SDK/HTTP details are behind an adapter, you can swap vendors,
+   mock in tests, and keep domain rules stable.
+
+────────────────────────────────────────
+🔹 Package / layer sketch (interview whiteboard)
+
+com.company.uem
+  domain/          entities, value objects, domain services
+  application/     use cases, ports (in/out)
+  adapters/
+    in/web/        REST / gRPC controllers
+    in/messaging/  Kafka consumers
+    out/persistence/ JPA, Flyway-backed repos
+    out/uem/       Ivanti/Neurons clients
+    out/cache/     Redis
+  config/          Spring wiring
+
+Dependency rule:
+  adapters → application → domain
+  Never: domain → Spring / Kafka / Ivanti SDK
+
+────────────────────────────────────────
+🔹 Practical Q&A
+
+Q: Where do transactions live?
+A: Application/use-case boundary (orchestration), not in controllers and
+   not deep in random adapters. Keep transactional edges clear.
+
+Q: Where does validation live?
+A: Input validation at adapter edge (@Valid).
+   Business invariants in domain/use-case.
+   Don’t rely only on DB constraints for business rules.
+
+Q: How do you test hexagonal code?
+A: Unit-test use cases with mocked outbound ports.
+   Integration-test adapters with Testcontainers.
+   Keep domain tests framework-free.
+
+Q: Anti-patterns they hate?
+A: Fat controllers calling repositories + vendor HTTP + Kafka in one method.
+   Entities exposed as API responses.
+   Vendor DTOs leaking into domain.
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: Product wants to replace Ivanti inventory API with another vendor.
+A: If inventory is behind DeviceInventoryPort, write a new adapter, keep
+   use cases untouched, switch Spring bean wiring, run contract tests.
+   That’s the ROI of hexagonal design.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I use hexagonal/clean style: domain and use cases in the center, ports as
+interfaces, adapters for REST/gRPC/DB/Kafka/vendor APIs. External UEM systems
+stay behind adapters so we can test in isolation and change vendors without
+rewriting business logic.”

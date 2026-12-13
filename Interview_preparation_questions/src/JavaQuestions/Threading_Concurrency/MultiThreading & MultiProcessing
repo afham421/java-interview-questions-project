@@ -1,0 +1,172 @@
+Multithreading vs Multiprocessing
+
+Related: `Thread vs Process`, `ExecutorService`, `virtual threads`
+
+────────────────────────────────────────
+🔹 Quick idea
+
+Multithreading  = many threads inside ONE process (shared memory)
+Multiprocessing = many PROCESSES (separate memory each)
+
+Thread = unit of execution inside a process
+Process = independent program execution with its own address space
+
+────────────────────────────────────────
+🔹 Multithreading
+
+Definition:
+  Multiple threads run within a single process / JVM.
+
+Memory:
+  Threads share heap (and process resources).
+  Each thread has its own stack.
+
+Communication:
+  Easy/fast via shared objects — but needs locks/visibility control
+  (synchronized, volatile, concurrent utils) to avoid races.
+
+Best for:
+  I/O-bound work, concurrent request handling, parallelizable tasks
+  inside one app (with care on shared state)
+
+Overhead:
+  Lower than processes (cheaper to create/switch than full processes)
+
+Fault isolation:
+  Weaker — uncaught Error / fatal native issue / bad memory corruption
+  can take down the whole process/JVM.
+
+Java support:
+  Thread, Runnable, Callable, ExecutorService, ForkJoinPool,
+  CompletableFuture, virtual threads (Java 21)
+
+────────────────────────────────────────
+🔹 Multiprocessing
+
+Definition:
+  Multiple independent processes run at the same time.
+
+Memory:
+  Each process has its own memory space (strong isolation).
+
+Communication:
+  Harder — IPC: sockets, files, pipes, HTTP, message queues, DB, gRPC, etc.
+
+Best for:
+  CPU-heavy isolation, crash containment, sandboxing,
+  scaling out as separate OS processes / multiple JVMs / containers
+
+Overhead:
+  Higher memory and startup cost than threads
+
+Fault isolation:
+  Strong — one process crash usually doesn’t kill others
+
+Java support:
+  ProcessBuilder / Runtime.exec
+  Multiple JVM instances
+  Microservices / multiple containers (K8s pods) — practical multiprocessing at system level
+
+────────────────────────────────────────
+🔹 Summary table
+
+| Feature           | Multithreading                    | Multiprocessing                     |
+| ----------------- | --------------------------------- | ----------------------------------- |
+| Unit              | Threads in one process            | Multiple processes                  |
+| Memory            | Shared heap                       | Separate address spaces             |
+| Communication     | Shared memory (needs sync)        | IPC (sockets/files/queues…)         |
+| Overhead          | Lower                             | Higher                              |
+| Fault isolation   | Poor/medium                       | Strong                              |
+| Best fit          | Concurrent I/O inside one app     | Isolation / heavy separate workloads|
+| Java tools        | ExecutorService, VT, CF           | ProcessBuilder, multi-JVM, services |
+
+────────────────────────────────────────
+🔹 Concurrency vs Parallelism (don’t confuse)
+
+Concurrency:
+  Many tasks in progress (interleaved); may be on 1 core
+
+Parallelism:
+  Tasks truly running at the same time on multiple cores
+
+Multithreading can be concurrent and/or parallel (multi-core).
+Multiprocessing is often used for parallel isolated work.
+
+────────────────────────────────────────
+🔹 Java notes interviewers like
+
+1) Java does NOT have Python’s GIL.
+   Java threads can run in parallel on multiple cores (CPU-bound can scale
+   with threads/processes; still limited by shared locks/GC/etc.).
+
+2) “GIL” mention is mainly a Python multiprocessing reason.
+   In Java interviews, prefer: isolation, memory, IPC, deployment.
+
+3) One JVM crash kills all threads in that JVM
+   → critical isolation often = separate process/pod/service.
+
+4) Virtual threads improve concurrent blocking I/O inside one process;
+   they are still multithreading, not multiprocessing.
+
+5) Microservices on Kubernetes ≈ multiprocessing at infrastructure level
+   (many processes/pods), while each service may be multithreaded inside.
+
+────────────────────────────────────────
+🔹 When to use what?
+
+Use multithreading when:
+  - One application must handle many concurrent tasks
+  - Shared in-memory state is needed
+  - I/O wait dominates (APIs, DB, files)
+  - You can manage synchronization safely
+
+Use multiprocessing (or multi-service) when:
+  - You need strong crash/security isolation
+  - You want independent deploy/scale units
+  - Workloads should not share memory bugs/failures
+  - Separate tech stacks / blast-radius limits matter
+
+Often real systems use BOTH:
+  many processes/pods, and each process is multithreaded.
+
+────────────────────────────────────────
+🔹 Tiny Java hints
+
+// Multithreading
+ExecutorService pool = Executors.newFixedThreadPool(4);
+pool.submit(() -> doWork());
+pool.shutdown();
+
+// Multiprocessing (start another OS process)
+Process process = new ProcessBuilder("java", "-jar", "worker.jar").start();
+int code = process.waitFor();
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between multithreading and multiprocessing?
+A: Multithreading runs multiple threads in one process with shared memory.
+   Multiprocessing runs multiple processes with separate memory and stronger
+   isolation, using IPC to communicate.
+
+Q: Which is better for CPU-bound work?
+A: Either can work in Java. Threads can use multi-core; processes give better
+   isolation. Choice often depends on isolation/deployment more than “CPU only”.
+
+Q: Which is safer if one worker crashes?
+A: Multiprocessing / separate services — blast radius is smaller.
+
+Q: Is ExecutorService multiprocessing?
+A: No — it is multithreading inside one JVM.
+
+Q: Are Kubernetes replicas multithreading or multiprocessing?
+A: Each pod is typically a separate process (multiprocessing at cluster level);
+   inside each pod the Java app is usually multithreaded.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“Multithreading = many threads sharing one process memory (fast communication,
+weaker isolation). Multiprocessing = many processes with separate memory
+(stronger isolation, heavier IPC). Java apps often use threads inside a JVM
+and scale out with multiple processes/pods.”

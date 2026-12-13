@@ -1,0 +1,141 @@
+16 — Pro Playbook (Implement AI-DLC Step by Step)
+
+Related: phase deep dives `10`–`12`, doors `07`, prompts `17`
+
+════════════════════════════════════════
+Golden rule (never skip)
+════════════════════════════════════════
+
+  AI writes a PLAN → YOU approve → AI executes ONE step → YOU verify → next step
+  Never “generate the whole system in one prompt.”
+
+────────────────────────────────────────
+🔹 Step 0 — Setup (do this once)
+
+A) Tooling
+  - IDE with AI: Amazon Q Developer / Kiro / Cursor
+  - Git repo + branch per Bolt
+  - JDK 17/21 + Spring Boot if Java backend
+  - Optional AWS: EC2/RDS/S3 later (see `src/AWS`)
+
+B) Project folder layout (context memory for AI)
+
+  my-app/
+  ├── aidlc-docs/
+  │   ├── prompts.md              # every important prompt you used
+  │   ├── plans/                  # plan_*.md with checkboxes
+  │   ├── requirements/           # Intent, PRFAQ, clarifications
+  │   ├── story-artifacts/        # user stories + AC
+  │   ├── design-artifacts/       # domain model, logical design, ADRs
+  │   ├── risks.md
+  │   ├── nfrs.md
+  │   └── measurement.md
+  ├── src/ ...
+  └── README.md
+
+C) Standing instruction to AI (paste at session start)
+
+  “We follow AI-DLC.
+   1) Always write a plan markdown with checkboxes first.
+   2) Do NOT execute until I say APPROVED.
+   3) Execute one step at a time; mark checkboxes done.
+   4) Do not expand scope. Ask me if unclear.
+   5) Label risky choices as one-way or two-way doors.
+   6) Store plans in aidlc-docs/plans and docs in matching folders.”
+
+────────────────────────────────────────
+🔹 Step 1 — Write a clear Intent
+
+Template → aidlc-docs/requirements/intent.md
+
+  Intent:
+  - Who: corporate SMS admins (example)
+  - Goal: …
+  - Why now / business value: …
+  - In scope: …
+  - Out of scope: …
+  - Constraints: Java/Spring Boot, MySQL, AWS (EC2/RDS/S3), JWT/RBAC
+  - Success metric: …
+
+Pro tip: vague Intent wastes every later Bolt.
+
+────────────────────────────────────────
+🔹 Step 2 — Level-1 Plan (AI proposes workflow)
+
+Ask AI:
+  “Given this Intent, propose a Level-1 AI-DLC plan
+   (Inception → Construction → Operations).
+   Include greenfield vs brownfield choice.
+   Write aidlc-docs/plans/level1_plan.md with checkboxes.
+   Wait for APPROVED.”
+
+You do:
+  - Cut fluff stages
+  - Add missing compliance/security checkpoints
+  - Mark likely one-way doors
+  - Approve
+
+────────────────────────────────────────
+🔹 Step 3 — Inception / Mob Elaboration
+
+Follow `10_Inception_Deep_Dive` sequence:
+  questions → stories/AC → NFRs → risks → Units → Bolts → measurement
+
+Exit only when Inception gate checklist is green.
+
+────────────────────────────────────────
+🔹 Step 4 — Construction Bolt 0: Walking Skeleton
+
+Follow DoD in `11_Construction_Deep_Dive`.
+Prove real E2E path before feature explosion.
+
+────────────────────────────────────────
+🔹 Step 5 — Construction loop per Unit
+
+For each Unit: domain → logical/ADR → code → tests → demo/merge
+Review AI output like a junior PR (transactions, indexes, secrets, idempotency).
+
+────────────────────────────────────────
+🔹 Step 6 — Brownfield extras (if needed)
+
+Static model → dynamic model → YOU correct → then normal Construction.
+Never big-bang rewrite in one Bolt. See `13_Greenfield_vs_Brownfield`.
+
+────────────────────────────────────────
+🔹 Step 7 — Operations
+
+Package → staging → observability → AI suggestions with human approval.
+See `12_Operations`.
+
+────────────────────────────────────────
+🔹 Step 8 — Decision framework
+
+Two-way door → decide fast / light check
+One-way door → slow down / deep review / maybe spike
+Full file: `07_One_Way_and_Two_Way_Doors`
+
+────────────────────────────────────────
+🔹 Step 9 — Prompt patterns
+
+See `17_Prompt_Patterns_and_Anti_Patterns`
+
+────────────────────────────────────────
+🔹 Step 10 — Measure
+
+Track lifecycle outcomes in measurement.md
+See `09_Planning_Implementation_Measurement`
+
+────────────────────────────────────────
+🔹 End-to-end mini practice (weekend)
+
+Intent: “Build a tiny Order API: create order, get by id, list by customer.”
+
+1) Setup aidlc-docs + standing instruction
+2) Level-1 plan → approve
+3) Stories + 2 Units (Orders, Customers-lite)
+4) Bolt 0 Walking Skeleton: POST/GET order + H2/MySQL
+5) Bolt 1: validation + indexes + tests
+6) Bolt 2: simple Dockerfile
+7) Write measurement.md: what you learned
+
+Timebox: 1 day. Focus on process quality, not features.

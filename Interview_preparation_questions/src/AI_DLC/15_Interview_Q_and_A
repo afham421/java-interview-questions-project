@@ -1,0 +1,55 @@
+15 — Interview Q&A + 30-Second Answer
+
+Related: all foundation files; start from `00_AWS_AI-DLC_Foundations_Start_Here`
+
+────────────────────────────────────────
+🔹 Mini glossary
+
+Q: What is AI-DLC?
+A: AWS AI-native SDLC where AI orchestrates planning/design/generation and
+   humans decide/validate across Inception, Construction, Operations.
+
+Q: AI-Assisted vs AI-Driven?
+A: Assisted = human leads, AI helps snippets.
+   Driven (AI-DLC) = AI orchestrates lifecycle work; humans approve gates.
+
+Q: Bolt vs Sprint?
+A: Same iteration idea, but Bolts are hours/days because AI compresses
+   build–validate loops.
+
+Q: Walking Skeleton?
+A: Smallest working end-to-end slice first; proves architecture before
+   large parallel Units.
+
+Q: Mob Elaboration?
+A: Team + AI refine Intent into stories/Units/NFRs/risks together in hours,
+   not weeks.
+
+Q: Mob Construction?
+A: Team + AI design, build, and decide together in short Bolts with human gates.
+
+Q: What is a two-way door?
+A: Reversible decision — decide fast with light review.
+
+Q: What is a one-way door?
+A: Hard-to-reverse decision — slow down, deep review, named owner.
+   Details: `07_One_Way_and_Two_Way_Doors`
+
+Q: Greenfield vs Brownfield in AI-DLC?
+A: Greenfield: Intent → Units → Walking Skeleton → build.
+   Brownfield: elevate static/dynamic models first; humans correct; then build.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“AI-DLC is AWS’s AI-driven development lifecycle. AI leads planning and generation;
+humans keep oversight. Work flows Intent → Units → Bolts across Inception, Construction,
+and Operations, with Mob Elaboration/Construction and a Walking Skeleton to prove the
+end-to-end path early. It’s different from only using AI as a coding assistant.”
+
+────────────────────────────────────────
+🔹 Follow-up they often ask
+
+“How do you keep quality if AI is faster?”
+  Plan-first, human APPROVED gates, real AC/verify commands,
+  and one-way-door review for irreversible changes.

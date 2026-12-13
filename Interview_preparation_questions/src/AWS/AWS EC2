@@ -50,6 +50,44 @@ AWS manages:
      - c5 / c6i → compute optimized
      - r5 / r6i → memory optimized
 
+────────────────────────────────────────
+🔹 How do we add / choose CPU and Memory?
+
+On EC2 you do NOT set “CPU = 80%” as a fixed hardware knob.
+You choose an **instance type** → that gives you vCPU + RAM.
+
+Simple idea:
+  More CPU/RAM needed? → pick a bigger type (scale UP)
+  More traffic / more copies of app? → add more instances (scale OUT)
+
+Examples (approx — numbers change by generation):
+
+| Instance type | Rough size        | When to use                         |
+| ------------- | ----------------- | ----------------------------------- |
+| t3.micro      | 2 vCPU, 1 GB RAM  | Dev / tiny test                     |
+| t3.small      | 2 vCPU, 2 GB RAM  | Small services                      |
+| t3.medium     | 2 vCPU, 4 GB RAM  | Light Spring Boot                   |
+| m5.large      | 2 vCPU, 8 GB RAM  | General production API              |
+| m5.xlarge     | 4 vCPU, 16 GB RAM | Heavier API / more threads          |
+| c5.xlarge     | 4 vCPU, more CPU  | CPU-heavy work (compute optimized)  |
+| r5.xlarge     | more RAM          | Memory-heavy (cache, big heap)      |
+
+How you “add” CPU/memory in practice:
+
+1) Launch / change instance type in console / CLI / Terraform
+   Example: t3.medium → m5.large (more RAM for JVM heap)
+
+2) For Java/Spring Boot also tune the JVM, not only EC2 size
+   Example: -Xms512m -Xmx2g  (heap must fit inside instance RAM)
+
+3) Two scaling styles
+   - Vertical (scale up): bigger CPU/RAM on SAME machine (change type; often needs stop/start)
+   - Horizontal (scale out): MORE instances behind a load balancer (preferred for web APIs)
+
+Interview line:
+  “CPU and memory come from the instance type. For APIs we usually scale out with ASG,
+   and pick instance type so vCPU/RAM fit the JVM and traffic.”
+
 4) Region & Availability Zone (AZ)
    Region = geographic area (e.g. ap-south-1 Mumbai)
    AZ = isolated datacenter inside region (ap-south-1a, 1b…)
@@ -146,6 +184,93 @@ Together = high availability + scale out for a Spring Boot fleet.
 
 
 ────────────────────────────────────────
+🔹 Auto Scaling policy example (CPU > 80% up, CPU < 30% down)
+
+Goal:
+  When load is high → launch new EC2 instances (scale OUT)
+  When load is low  → remove extra instances (scale IN)
+  Keep traffic on healthy instances via ALB
+
+Typical setup:
+
+1) Create Launch Template
+   - AMI + instance type (e.g. m5.large = your CPU/RAM choice)
+   - Security Group, IAM role, user data (start Spring Boot)
+
+2) Create Auto Scaling Group
+   - Min size = 2   (always at least 2 for HA)
+   - Desired = 2
+   - Max size = 8   (don’t grow forever)
+   - Attach to Target Group behind ALB
+   - Multi-AZ subnets
+
+3) CloudWatch metric: CPUUtilization (Average across ASG)
+   (Can also use ALB RequestCountPerTarget, Memory custom metric, etc.)
+
+4) Scaling policies (simple interview example)
+
+   Scale OUT (add instance):
+     IF Average CPU > 80% for 5 minutes (2 datapoints)
+     THEN Add 1 instance (or +50% capacity)
+     Cooldown: wait a few minutes so it doesn’t flap
+
+   Scale IN (remove instance):
+     IF Average CPU < 30% for 10–15 minutes
+     THEN Remove 1 instance
+     Never go below Min size (e.g. 2)
+
+Diagram:
+
+  Users → ALB → [EC2, EC2, ...] in Auto Scaling Group
+                    ↑
+              CloudWatch CPU
+                    ↑
+         CPU > 80% → launch new EC2
+         CPU < 30% → terminate extra EC2
+
+
+Step-by-step what happens when CPU > 80%:
+
+1) App gets heavy traffic → CPU on instances rises
+2) CloudWatch alarm: ASG average CPU > 80%
+3) ASG starts a new EC2 from Launch Template
+4) New instance boots, user-data starts Spring Boot
+5) Instance passes ALB health check (/actuator/health)
+6) ALB starts sending traffic to the new instance
+7) CPU shared across more nodes → load drops
+
+
+Step-by-step when CPU < 30%:
+
+1) Traffic becomes quiet
+2) Alarm: average CPU < 30% for long enough
+3) ASG drains / deregisters one instance from ALB
+4) Terminates that instance (saves money)
+5) Stops at Min capacity (e.g. 2 left)
+
+
+Important interview tips:
+
+- Prefer scale OUT for web APIs (not only bigger instance)
+- Use cooldown / warm-up so ASG doesn’t thrash (80% → add → 20% → remove → repeat)
+- Scale-in threshold often stricter / longer than scale-out (protect against flapping)
+- Health checks matter: don’t send traffic to a half-started JVM
+- Memory: default EC2 CPU metric is easy; for heap pressure use custom CloudWatch memory metric
+  (or scale on ALB requests per target — often better than CPU alone)
+- Target tracking (modern style): “keep average CPU near 50%” — ASG adds/removes automatically
+  Simple step policies still fine to explain in interviews (80% up / 30% down)
+
+
+Example policy wording (say this):
+
+“We put Spring Boot EC2s in an Auto Scaling Group behind an ALB.
+Instance type sets CPU/RAM (e.g. m5.large).
+If ASG average CPU stays above 80%, we scale out by adding an instance.
+If CPU stays below 30%, we scale in by removing one, but never below min=2.
+ALB health checks ensure only ready instances get traffic.”
+
+
+────────────────────────────────────────
 🔹 Stop vs Hibernate vs Terminate
 
 | Action     | Instance gone? | EBS root kept?     | Billing compute? |
@@ -181,6 +306,12 @@ A: SG is stateful, instance-level. NACL is stateless, subnet-level.
 Q: How do you make EC2 highly available?
 A: Multi-AZ, ALB + Auto Scaling, health checks; DB on RDS Multi-AZ.
 
+Q: How do you set CPU and memory?
+A: By choosing instance type (vCPU + RAM). JVM heap must fit in RAM. Scale up = bigger type; scale out = more instances.
+
+Q: How does CPU-based Auto Scaling work?
+A: CloudWatch watches ASG CPU. e.g. CPU > 80% → add instance; CPU < 30% → remove instance (respect min/max + cooldown). ALB spreads traffic.
+
 Q: EC2 vs Lambda?
 A: EC2 = always-on VM, long-running servers. Lambda = event-driven, no server to manage, short execution.
 
@@ -191,6 +322,7 @@ A: On EC2 (systemd/Docker), or Beanstalk/ECS; artifacts often stored in S3.
 ────────────────────────────────────────
 ⭐ Interview answer (30 seconds)
 
-EC2 is AWS’s virtual machine service. You launch an instance from an AMI, choose an instance type, attach EBS storage, lock it with a Security Group, and optionally put it behind an ALB with Auto Scaling.
-Use On-Demand for flexibility, Reserved/Savings Plans for steady load, Spot for interruptible work.
-Compared to RDS/Lambda: EC2 gives full OS control; you own patching and the app process.
+EC2 is AWS’s virtual machine service. You launch from an AMI, pick an instance type for CPU/RAM, attach EBS, and lock with a Security Group.
+For production APIs: ALB + Auto Scaling Group — e.g. scale out when CPU > 80%, scale in when CPU < 30%, with min/max capacity.
+On-Demand for flexibility, Reserved/Savings Plans for steady load, Spot for interruptible work.
+EC2 = full OS control; you own patching and the app process.

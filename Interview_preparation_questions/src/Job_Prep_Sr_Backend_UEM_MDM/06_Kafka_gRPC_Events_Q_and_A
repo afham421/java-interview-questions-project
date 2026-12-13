@@ -1,0 +1,88 @@
+06 — Kafka + gRPC + Event Flows — Interview Q&A
+
+JD: Kafka event-driven flows; services communicate via gRPC; REST + gRPC APIs
+
+────────────────────────────────────────
+🔹 Kafka
+
+Q: Why Kafka here?
+A: Decouple services, absorb spikes (device events, compliance changes,
+   inventory sync), enable async integrations with vendors/operators,
+   support audit/event pipelines.
+
+Q: Topic / partition / consumer group — quick?
+A: Topic = event stream category.
+   Partition = parallelism + ordering key scope.
+   Consumer group = competing consumers; each partition → one consumer in group.
+
+Q: Ordering guarantees?
+A: Ordered per partition key. Choose key carefully (deviceId/tenantId).
+   Global order is expensive/impractical.
+
+Q: At-least-once vs exactly-once?
+A: Most systems are at-least-once → design idempotent consumers.
+   Exactly-once is possible in limited Kafka EOS setups but complex; don’t
+   claim it casually.
+
+Q: Consumer failure handling?
+A: Retry transient errors, dead-letter topic for poison messages,
+   don’t block partition forever, alert on lag, make processing idempotent.
+
+Q: Outbox pattern — why?
+A: Atomically write DB change + outbox row in one transaction; publisher
+   relays to Kafka. Avoids dual-write inconsistency (DB committed, Kafka lost).
+
+Q: Back-pressure?
+A: Slow consumers increase lag. Fix with scale-out (more partitions/consumers),
+   optimize handler, or shed load. Don’t let retries amplify load.
+
+────────────────────────────────────────
+🔹 gRPC + Protobuf
+
+Q: What is gRPC?
+A: High-performance RPC over HTTP/2 using Protocol Buffers.
+   Strong contracts, codegen stubs, streaming support, efficient binary payloads.
+
+Q: REST vs gRPC — when each?
+A: REST/JSON: public/external APIs, browser clients, broad interoperability.
+   gRPC: internal service-to-service, low latency, strict contracts, streaming.
+   Many platforms expose REST at edge and gRPC inside.
+
+Q: gRPC pros?
+A: Fast, typed contracts, codegen, multiplexed HTTP/2, bi-directional streams.
+
+Q: gRPC cons?
+A: Harder for browsers without grpc-web, less human-debuggable than JSON,
+   versioning discipline needed for .proto compatibility.
+
+Q: Protobuf compatibility rules (interview gold)?
+A: Don’t reuse field numbers, prefer additive changes, be careful removing
+   fields, use reserved for deleted numbers.
+
+Q: Error model?
+A: gRPC status codes (NOT_FOUND, INVALID_ARGUMENT, UNAVAILABLE…).
+   Map carefully to REST statuses at gateway/BFF.
+
+────────────────────────────────────────
+🔹 Combined architecture example (UEM)
+
+Device status changed in Ivanti → webhook/ingest service → Kafka topic
+  → compliance worker updates Postgres
+  → notification service consumes event
+Internal policy service ↔ inventory service over gRPC
+External customers use REST via API Gateway
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: Duplicate Kafka events create duplicate policy assignments.
+A: Idempotency key (eventId) stored; unique DB constraint; upsert semantics;
+   DLT for bad payloads; metrics on duplicates skipped.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I use Kafka for asynchronous, durable event flows between services and
+integrations, with idempotent consumers and DLTs. For internal sync calls I
+prefer gRPC/Protobuf for typed, efficient contracts, while REST stays at the
+external edge.”

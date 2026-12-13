@@ -27,6 +27,8 @@ Career_Interview/
 | System Design | `src/System_Design/` | Google Docs collab, architecture doc |
 | Quarkus | `src/Quarkus_Interview_Questions/` | Quarkus vs Spring, CDI, Panache, security |
 | AI | `src/AI_Interview_Questions/` | OCI AI Foundations, Agentic AI, GenAI/RAG notes |
+| AI-DLC (AWS) | `src/AI_DLC/` | Foundations split by topic (`00` map → `18` checklist); doors in `07_One_Way_and_Two_Way_Doors` |
+| Job prep (Sr Backend UEM/MDM) | `src/Job_Prep_Sr_Backend_UEM_MDM/` | JD-based interview Q&A (`00` map → `13` rapid-fire): Boot 3, hexagonal, resilience, Postgres/Flyway, Redis/ShedLock, Kafka/gRPC, Gateway, security, observability, K8s/GitLab, Ivanti/UEM domain |
 | English | `src/English_Revision/` | Quick English notes |
 | Puzzles | `src/Puzzles_Misc/` | Lateral puzzles / misc |
 
@@ -90,13 +92,24 @@ GenericsExamples | Java_17_features | java_tricky_question | Misc_*
 | Linux_Agile | Linux dirs, Agile |
 
 ────────────────────────────────────────
-8) AI note
+8) AI-DLC (AWS) files — `src/AI_DLC/`
+
+Start: `00_AWS_AI-DLC_Foundations_Start_Here`
+
+01 What/Why | 02 Three ways to use AI | 03 Artefacts | 04 Three phases
+05 Principles | 06 Workflow | 07 One-way / two-way doors | 08 Best practices
+09 Plan/measure | 10 Inception | 11 Construction | 12 Operations
+13 Greenfield/Brownfield | 14 Java/Spring/AWS map | 15 Interview Q&A
+16 Pro playbook | 17 Prompt patterns | 18 Study checklist
+
+────────────────────────────────────────
+9) AI note
 
 `AI_Interview_Questions/Agentic_AI_Foundation/` may contain a large `.venv`
 (learning project). Prefer not to commit venv; keep lessons/notes only if possible.
 
 ────────────────────────────────────────
-9) How to study (suggested order)
+10) How to study (suggested order)
 
 1. Career_Interview → intro + projects
 2. OOPs_Object_oriented_programming
@@ -106,4 +119,4 @@ GenericsExamples | Java_17_features | java_tricky_question | Misc_*
 6. microservices + Kafka
 7. AWS + Docker + DevOps
 8. System_Design
-9. Quarkus / AI as needed
+9. Quarkus / AI / AI-DLC as needed

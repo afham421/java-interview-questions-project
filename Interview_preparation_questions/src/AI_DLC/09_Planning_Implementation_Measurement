@@ -1,0 +1,74 @@
+09 — Planning, Implementation & Measurement
+
+Related: `16_Pro_Playbook`, Skill Builder module 6
+
+────────────────────────────────────────
+🔹 Before adopting AI-DLC
+
+You need three readiness pillars:
+
+1) Tech environment ready
+   IDE + AI tooling (Q Developer / Kiro / Cursor / Bedrock as needed)
+   Git branching per Bolt
+   Build/test runnable locally
+
+2) Cross-role collocation / shared decision speed
+   PO + devs (+ security/ops) can decide in hours, not days
+   Door framework agreed (`07_One_Way_and_Two_Way_Doors`)
+
+3) Domain knowledge available to AI + team
+   Intent clarity, examples, constraints, access to SMEs
+   Brownfield: readable codebase + people who know “why”
+
+If any pillar is missing, AI speed creates thrash, not agility.
+
+────────────────────────────────────────
+🔹 Implementation stance
+
+Start small:
+  One Intent → full Inception pack → Walking Skeleton → two Bolts
+  Learn the process quality before scaling org-wide
+
+Do not begin with “rewrite the monolith with AI.”
+
+────────────────────────────────────────
+🔹 What to measure (lifecycle outcomes)
+
+Track per Intent / month (examples):
+
+Speed / flow
+  - Inception hours (was days/weeks?)
+  - Time to Walking Skeleton
+  - Lead time Intent → production
+
+Quality / acceptance
+  - Requirement clarity (rework count on stories)
+  - Design stability (ADR reversals)
+  - % AI-generated code accepted after review
+  - Escaped defects / billing incidents
+
+Not enough alone:
+  - Lines of code generated
+  - “AI answered my question faster”
+
+If coding is faster but defects rise:
+  tighten human gates — don’t add more blind generation.
+
+────────────────────────────────────────
+🔹 Simple measurement.md template
+
+  Intent:
+  Baseline (before):
+  After AI-DLC (this Intent):
+    Inception hours:
+    Time to Walking Skeleton:
+    Bolts completed:
+    Code acceptance rate after review:
+    Escaped defects:
+    Notes / process fixes:
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 6 Plan / measure:
+  -

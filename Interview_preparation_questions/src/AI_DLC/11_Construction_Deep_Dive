@@ -1,0 +1,108 @@
+11 — Construction Deep Dive (Bolt, Walking Skeleton, Mob Construction)
+
+Related: `10_Inception_Deep_Dive`, `13_Greenfield_vs_Brownfield`, `16_Pro_Playbook`
+Skill Builder: Construction deep dive
+
+────────────────────────────────────────
+🔹 Goal of Construction
+
+For each Unit, run Bolts that turn design into working, tested software
+and deployment units — with humans validating at each gate.
+
+Ritual: Mob Construction
+  Team + AI design / build / decide together.
+
+────────────────────────────────────────
+🔹 Bolt 0 — Walking Skeleton (do this first)
+
+Goal:
+  Thinnest REAL end-to-end path that runs — not slides.
+
+Example (Spring Boot SMS-style app):
+
+  Browser/Postman
+    → API Gateway/ALB (or local)
+    → Auth stub / health
+    → One POST /campaigns (create draft)
+    → MySQL save
+    → return id
+    → optional S3 stub for file
+
+Definition of Done:
+[ ] App starts
+[ ] One happy-path API works E2E
+[ ] DB migration applied
+[ ] /actuator/health green (if Spring)
+[ ] One automated test OR recorded verify command
+[ ] Human APPROVED skeleton before more Units
+
+Ask AI:
+  “Plan Walking Skeleton only (no full features).
+   Write plan → wait APPROVED → implement → give verify commands.”
+
+Verify examples:
+  ./mvnw test
+  curl -X POST localhost:8080/api/...
+  curl localhost:8080/actuator/health
+
+────────────────────────────────────────
+🔹 Construction loop per Unit (Mob Construction)
+
+For EACH Unit, repeat Bolts:
+
+A) Domain design (no code yet)
+   entities, value objects, services, events
+   → design-artifacts/unitX_domain.md
+   YOU approve business rules (charging, quotas…)
+
+B) Logical design / ADRs
+   patterns: outbox, saga?, cache, queues
+   AWS mapping: EC2/ECS, RDS, S3, SQS/Kafka…
+   → design-artifacts/unitX_logical.md + adr-001.md
+   YOU approve trade-offs (cost vs scale)
+   Label one-way doors here (`07_One_Way_and_Two_Way_Doors`)
+
+C) Code generation (small slices)
+   APIs, entities, repos, security hooks
+   YOU review like a PR:
+     - @Transactional boundaries
+     - validation
+     - indexes for WHERE columns
+     - no secrets in code
+     - idempotency for webhooks/SMPP retries
+
+D) Tests
+   unit + API tests; AI proposes cases, YOU add edge cases
+   Run; fix failures with approval
+
+E) Bolt demo + merge
+   short demo against AC
+   merge branch; tag bolt-unitX-n
+
+────────────────────────────────────────
+🔹 Bolt checklist (pro)
+
+[ ] Plan approved before coding
+[ ] Scope not expanded
+[ ] Door type considered for risky choices
+[ ] AC covered or explicitly deferred
+[ ] Tests green
+[ ] Security basics checked
+[ ] Docs updated (design + prompts.md)
+
+────────────────────────────────────────
+🔹 Interview lines
+
+Q: Bolt vs Sprint?
+A: Same iteration idea, but Bolts are hours/days because AI compresses
+   build–validate loops.
+
+Q: Walking Skeleton?
+A: Smallest working end-to-end slice first; proves architecture before
+   large parallel Units.
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 8 Construction deep dive:
+  -

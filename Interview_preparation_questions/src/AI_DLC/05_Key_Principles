@@ -1,0 +1,77 @@
+05 — Key Principles (Memorize Themes)
+
+Related: Skill Builder “Principles” module; foundations from AI-DLC method paper
+
+────────────────────────────────────────
+🔹 How to use this list
+
+Don’t memorize word-for-word.
+Memorize the theme + one example of what it forbids/allows.
+
+Skill Builder focuses on core AI-native principles;
+the method paper lists a broader foundation set. Themes below cover both.
+
+────────────────────────────────────────
+🔹 10 foundation themes
+
+1) Reimagine rather than retrofit
+   Don’t force AI into week-long Scrum rituals unchanged.
+   Rebuild cadence for AI-compressed loops (Bolts).
+
+2) Reverse conversation direction
+   AI initiates plans / proposals.
+   Humans approve, reject, redirect.
+
+3) Design techniques in the core
+   DDD / BDD / TDD flavors are not optional afterthoughts.
+   Design stays first-class in Construction Bolts.
+
+4) Align with AI capability
+   AI is powerful but not fully trusted alone.
+   Human oversight is required by design.
+
+5) Cater to complex systems
+   Real trade-offs, scale, regulated orgs — not only toy apps.
+
+6) Retain what helps human symbiosis
+   Keep stories, risk register, AC, measurement — artefacts that help humans decide.
+
+7) Familiarity for adoption
+   Sprint → Bolt (hours/days). Easy to learn in a day; reduce change shock.
+
+8) Streamline responsibilities
+   Fewer silo handoffs.
+   PO + developers (and security/ops) still critical — collocated decisions.
+
+9) Minimise stages, maximise flow
+   Fewer waiting gates.
+   Keep human checkpoints as the “loss function” that protects quality.
+
+10) No hard-wired opinionated path
+    AI proposes Level-1 plan for greenfield / brownfield / refactor.
+    Humans moderate and choose.
+
+────────────────────────────────────────
+🔹 Interview compression (3 bullets)
+
+- AI proposes; humans decide
+- Design + verification stay in the DNA
+- Shorter loops (Bolts), not blind mega-generation
+
+────────────────────────────────────────
+🔹 Anti-principle smells
+
+❌ “We still do 2-week Scrum exactly, AI just codes tickets”
+❌ “AI shipped; nobody reviewed the plan”
+❌ “Skip domain design — generate controllers”
+❌ “One prompt = entire system”
+❌ “Ops AI scaled prod without approval”
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 3 Principles (your words):
+  1)
+  2)
+  3)
+  …

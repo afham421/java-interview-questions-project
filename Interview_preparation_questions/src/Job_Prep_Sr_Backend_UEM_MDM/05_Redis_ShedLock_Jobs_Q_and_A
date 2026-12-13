@@ -1,0 +1,88 @@
+05 — Redis + ShedLock + Multi-Pod Jobs — Interview Q&A
+
+JD: Redis caching/coordination; ShedLock; scheduled/async jobs safe across replicas
+
+────────────────────────────────────────
+🔹 Redis
+
+Q: Why Redis in this architecture?
+A: Fast in-memory store for cache, rate-limit counters, distributed locks,
+   session/token metadata, short-lived coordination between pods.
+
+Q: Cache patterns you should name?
+A: Cache-aside (lazy load) — most common with Spring @Cacheable
+   Write-through / write-behind — less common
+   TTL + jitter to avoid stampedes
+   Explicit eviction on updates
+
+Q: Cache stampede / thundering herd?
+A: Many requests miss simultaneously and hit DB.
+   Fix: short lock around rebuild, probabilistic early expiration,
+   stale-while-revalidate, or singleflight pattern.
+
+Q: What if Redis is down?
+A: Decide policy: fail open to DB (with protection) or fail closed.
+   Never let Redis outage create unbounded DB load.
+   Circuit break Redis calls; degrade gracefully.
+
+Q: Redis for coordination examples in UEM?
+A: Deduplicate webhook processing, cache device inventory snapshots,
+   limit vendor API calls per tenant, store temporary enrollment state.
+
+────────────────────────────────────────
+🔹 Distributed locking & ShedLock
+
+Q: Why locks across pods?
+A: Kubernetes runs many replicas. @Scheduled on every pod would duplicate work
+   (double billing sync, duplicate notifications, conflicting updates).
+
+Q: What is ShedLock?
+A: Library that ensures a scheduled task runs on only one node at a time
+   using a shared lock store (often JDBC/Redis). Simple and battle-tested for
+   Spring @Scheduled.
+
+Q: ShedLock vs Redis SET NX lock?
+A: ShedLock is higher-level for schedulers (lock at least for, lock at most for).
+   Raw Redis locks need careful TTL, fencing, and renewal. Prefer proven libs.
+
+Q: Lock pitfalls?
+A: Lock TTL shorter than job runtime → two runners.
+   No unlock on failure → blockage (TTL saves you).
+   Using locks instead of designing idempotent jobs.
+
+Q: Better than locks sometimes?
+A: Partition work by tenant/device key, Kafka consumer groups,
+   leader election only when needed, idempotent handlers.
+
+────────────────────────────────────────
+🔹 Scheduled / async jobs on many replicas
+
+Q: How do you run jobs safely on K8s?
+A: 1) ShedLock for singleton schedules
+   2) Or Kubernetes CronJob as separate workload
+   3) Or queue work on Kafka and scale consumers
+   Prefer event-driven for bursty integration syncs.
+
+Q: @Async risks?
+A: Unbounded executor queues, lost tasks on shutdown, no visibility.
+   Use bounded pools, graceful shutdown, metrics, and preferably messaging
+   for critical work.
+
+Q: Job design checklist
+A: Idempotent, observable, timeout-bounded, tenant-aware, retryable,
+   no long transactions, checkpoint progress for large syncs.
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: Nightly compliance sync runs on 8 pods and creates duplicate tickets.
+A: Root cause: schedule without distributed lock / non-idempotent writes.
+   Fix: ShedLock + unique constraint on ticket external key + idempotency
+   store. Add metric for skipped-locked runs.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I use Redis for caching and coordination with TTLs and stampede protection.
+For scheduled work on many pods I use ShedLock or move jobs to Kafka/CronJob
+so only one worker runs critical syncs, and I design jobs to be idempotent.”

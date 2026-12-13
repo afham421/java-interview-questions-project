@@ -1,0 +1,86 @@
+08 — Security (JWT / RBAC / SAML / Spring Security 6) — Interview Q&A
+
+JD: Spring Security, JWT, RBAC, SSO/SAML, validation, safe file handling,
+OAuth2/JWT, secrets, CVE remediation
+Your strength: JWT + RBAC already delivered — lead with that
+
+────────────────────────────────────────
+🔹 AuthN / AuthZ
+
+Q: Authentication vs Authorization?
+A: AuthN = who are you. AuthZ = what are you allowed to do.
+
+Q: JWT flow (your story)?
+A: Client authenticates → server issues signed JWT (claims: sub, roles,
+   tenant, exp) → client sends Authorization: Bearer → resource server
+   validates signature/exp/issuer → SecurityContext holds authorities →
+   method/URL RBAC checks.
+
+Q: JWT pros/cons?
+A: Pros: stateless scale, easy microservice propagation.
+   Cons: revocation harder, token theft risk, oversized claims.
+   Mitigations: short TTL, refresh tokens, deny-list for logout/compromise,
+   minimal claims.
+
+Q: What is RBAC?
+A: Role-Based Access Control. Users get roles; roles get permissions.
+   Example: ADMIN can push policies; HELP_DESK can view devices only.
+   Prefer permission checks over hardcoding usernames.
+
+Q: Spring Security 6 style?
+A: SecurityFilterChain bean, authorizeHttpRequests, no old WebSecurityConfigurerAdapter.
+   Stateless session for APIs: SessionCreationPolicy.STATELESS.
+
+────────────────────────────────────────
+🔹 OAuth2 / SSO / SAML
+
+Q: OAuth2 vs JWT?
+A: OAuth2 is delegation framework (how tokens are obtained).
+   JWT is a token format. Often used together (OAuth2 access token as JWT).
+
+Q: What is SAML 2.0 SSO?
+A: Enterprise browser SSO using XML assertions between Identity Provider
+   (Okta/Azure AD) and Service Provider (your app). Common for corporate login.
+   Differs from API JWT bearer flows used by services/mobile.
+
+Q: When SAML vs JWT API auth?
+A: SAML: workforce browser SSO into admin consoles.
+   JWT/OAuth: API/service/mobile access.
+   A mature platform often supports both.
+
+────────────────────────────────────────
+🔹 App security basics
+
+Q: Input validation?
+A: Bean Validation (@NotNull/@Size/@Pattern), allow-lists, reject unexpected
+   fields, validate file types/sizes, never trust client tenant IDs — take from
+   token.
+
+Q: Safe file handling?
+A: Stream large files (don’t load whole file in memory), scan/validate content
+   type (don’t trust extension only), store outside web root / object storage,
+   antivirus where required, limit parsers (Tika/POI) to bounded size.
+
+Q: Secrets handling?
+A: No secrets in git. Use K8s secrets / vault / cloud secret manager.
+   Rotate credentials; use instance/IAM roles when possible.
+
+Q: Dependency CVE remediation?
+A: Dependabot/SCA scans, patch Boot/lib versions, verify changelogs,
+   rebuild images, track exceptions with risk acceptance only temporarily.
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: User from Tenant A requests device from Tenant B by ID.
+A: Authorize using token tenant claim + ownership check.
+   Return 404/403 consistently. Add integration test for cross-tenant denial.
+   Audit the attempt for SIEM.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I’ve implemented JWT authentication and RBAC on Spring APIs: short-lived
+tokens, role/permission checks, and tenant-aware authorization. For enterprise
+SSO I’d integrate SAML/OIDC at the identity edge, keep secrets out of code,
+validate all inputs, and handle files safely with streaming and strict checks.”

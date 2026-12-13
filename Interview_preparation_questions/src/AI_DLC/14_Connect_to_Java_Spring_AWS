@@ -1,0 +1,46 @@
+14 — How AI-DLC Connects to YOUR Stack (Java / Spring / AWS)
+
+Related: `src/AWS/*`, Spring Boot / MySQL notes in this repo
+
+────────────────────────────────────────
+🔹 Key idea
+
+AI-DLC is process.
+Your AWS services are what Construction / Operations often design, generate, or run.
+
+────────────────────────────────────────
+🔹 Mapping table
+
+| AI-DLC moment | Example AWS / your notes |
+| ------------- | ------------------------ |
+| Logical design / Well-Architected picks | EC2, RDS, S3, Lambda, ALB… |
+| App hosting | `AWS EC2` + Auto Scaling CPU policies |
+| Data | `AWS RDS Managed Database` |
+| Files / artifacts | `S3 Bucket Basics`, large upload notes |
+| Runtime AI features in product | Bedrock / SageMaker (course mentions) |
+| Coding assistant in IDE | Amazon Q Developer / Kiro / Cursor |
+
+────────────────────────────────────────
+🔹 Java backend review bar (treat AI like a junior PR)
+
+Always check:
+  - @Transactional boundaries
+  - validation + error contracts
+  - indexes for real WHERE/JOIN columns
+  - secrets not in code / logs
+  - idempotency for webhooks / retries / SMPP
+  - tests for happy path + critical edge cases
+  - one-way doors called out (billing, auth, schema)
+
+Same discipline as your BSMS / Spring work — AI does not lower the bar.
+
+────────────────────────────────────────
+🔹 Example Unit → AWS choices (practice)
+
+Unit: Campaign create + attachment
+  - API on Spring Boot (EC2 or container)
+  - Metadata in RDS/MySQL
+  - File in S3
+  - Alarm on EC2 CPU / RDS connections
+
+Write the ADR in design-artifacts; don’t leave “AI picked EC2” undocumented.

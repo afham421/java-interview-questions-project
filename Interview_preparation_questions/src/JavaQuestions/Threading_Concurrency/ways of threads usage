@@ -1,0 +1,164 @@
+Ways of Thread Usage in Java
+
+Related demos/notes:
+  `ThreadImplementation.java`, `Runnable vs Thread`, `start() and run()`,
+  `ExecutorService`, `callable vs future`, `Future And Completable Future`,
+  `virtual threads`
+
+Reminder:
+  start() → new thread (correct)
+  run()   → normal method call (no new thread)
+
+Prefer in real apps:
+  Runnable/Callable + ExecutorService
+  or virtual threads (Java 21) for many blocking tasks
+  Avoid extending Thread unless demo/special case
+
+────────────────────────────────────────
+🔹 1) Extending Thread
+
+class MyThread extends Thread {
+    public void run() {
+        System.out.println("Thread running using Thread class");
+    }
+}
+
+MyThread t = new MyThread();
+t.start();
+
+Pros: simple for demos
+Cons: uses up extends; couples task with Thread; awkward with pools
+
+────────────────────────────────────────
+🔹 2) Implementing Runnable (preferred basic style)
+
+class MyRunnable implements Runnable {
+    public void run() {
+        System.out.println("Thread running using Runnable");
+    }
+}
+
+Thread t = new Thread(new MyRunnable());
+t.start();
+
+Pros:
+  can still extend another class
+  task separated from worker
+  works naturally with executors
+
+────────────────────────────────────────
+🔹 3) Anonymous Runnable
+
+Thread t = new Thread(new Runnable() {
+    @Override
+    public void run() {
+        System.out.println("Anonymous runnable");
+    }
+});
+t.start();
+
+Use for one-off small tasks (lambda is usually cleaner now).
+
+────────────────────────────────────────
+🔹 4) Lambda (Java 8+)
+
+Thread t = new Thread(() -> {
+    System.out.println("Thread using lambda");
+});
+t.start();
+
+Clean short form of Runnable.
+
+────────────────────────────────────────
+🔹 5) ExecutorService (thread pools) — production default
+
+ExecutorService executor = Executors.newFixedThreadPool(3);
+executor.submit(() -> {
+    System.out.println("Thread using ExecutorService");
+});
+executor.shutdown();
+
+Why best for many tasks:
+  reuses workers
+  bounds concurrency
+  lifecycle/cancel support
+  avoid creating unlimited raw threads
+
+See: `ExecutorService`
+
+────────────────────────────────────────
+🔹 6) Callable + Future (need a result)
+
+ExecutorService executor = Executors.newSingleThreadExecutor();
+Callable<String> task = () -> "Task Completed!";
+Future<String> result = executor.submit(task);
+
+System.out.println(result.get()); // waits for result
+executor.shutdown();
+
+Use when worker must return a value / checked Exception path.
+See: `callable vs future`
+
+────────────────────────────────────────
+🔹 7) CompletableFuture (async pipelines)
+
+CompletableFuture.supplyAsync(() -> fetch())
+    .thenApply(this::transform)
+    .thenAccept(System.out::println);
+
+Use for chaining/combining async steps.
+See: `Future And Completable Future`
+
+────────────────────────────────────────
+🔹 8) Virtual threads (Java 21)
+
+Thread.ofVirtual().start(() -> doWork());
+
+try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    exec.submit(() -> callApi());
+}
+
+Best for many concurrent blocking I/O tasks.
+Still protect DB/vendor with limits/timeouts.
+See: `virtual threads`
+
+────────────────────────────────────────
+🔹 Summary table
+
+| Approach              | Returns result?     | Checked exceptions? | Flexibility | Common usage                |
+| --------------------- | ------------------- | ------------------- | ----------- | --------------------------- |
+| extends Thread        | No (via run)        | No in run signature | Low         | Demos only                  |
+| Runnable              | No                  | No in run signature | High        | Tasks / fire-and-forget     |
+| Lambda Runnable       | No                  | No in run signature | High        | Short tasks                 |
+| ExecutorService       | Optional via Future | Via Callable/Future | Very high   | Production pools            |
+| Callable + Future     | Yes                 | Yes                 | High        | Need result                 |
+| CompletableFuture     | Yes                 | Via CompletionStage | Very high   | Async pipelines             |
+| Virtual thread        | Same as task model  | Same as task model  | High        | Massive blocking concurrency|
+
+Note:
+  Runnable/Thread can still throw unchecked RuntimeException.
+  “No checked exceptions” means run() signature doesn’t declare them.
+
+────────────────────────────────────────
+🔹 What to say in interviews
+
+“I define work as Runnable/Callable, run it with ExecutorService
+(or virtual-thread-per-task executor on Java 21), and use Future/
+CompletableFuture when I need results or chaining. I rarely extend Thread.”
+
+────────────────────────────────────────
+🔹 Quick decision guide
+
+No result, simple background task     → Runnable + executor
+Need return value                     → Callable + Future
+Chain/combine async steps             → CompletableFuture
+Huge number of blocking calls         → virtual threads
+Learning demo only                    → extends Thread / new Thread(...)
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“Java threads can be created by extending Thread or implementing Runnable;
+in real systems we prefer Runnable/Callable with ExecutorService or Java 21
+virtual threads, and use Future/CompletableFuture when we need results or
+async composition.”

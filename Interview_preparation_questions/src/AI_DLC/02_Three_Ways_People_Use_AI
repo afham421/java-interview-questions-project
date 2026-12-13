@@ -1,0 +1,61 @@
+02 — Three Ways People Use AI (Know the Difference)
+
+Related: `01_What_is_AI-DLC_and_Why`, Skill Builder “Evolution from traditional SDLC”
+
+────────────────────────────────────────
+🔹 The three styles
+
+| Style | Who leads? | What happens | Fit today |
+| ----- | ---------- | ------------ | --------- |
+| AI-Assisted | Human leads | You ask for snippets; you still plan most work | Common / safe starter |
+| AI-Managed | AI almost alone | AI builds with little human gate | Risky for complex/enterprise |
+| AI-Driven (AI-DLC) | AI orchestrates, human decides | AI proposes plans/design/code; you validate & choose | Target for serious systems |
+
+────────────────────────────────────────
+🔹 How to spot each in an interview / real team
+
+AI-Assisted examples:
+  - “Generate this repository method”
+  - “Explain this stack trace”
+  - You still own backlog, design, sequence
+
+AI-Managed examples:
+  - “Build the whole product overnight”
+  - Few checkpoints; weak AC; weak review
+  - Looks fast until production incidents
+
+AI-Driven (AI-DLC) examples:
+  - AI drafts Level-1 plan → human APPROVED
+  - AI proposes Units/Bolts → human moderates
+  - AI generates code → human PR-quality review
+  - AI suggests ops action → human approves risky changes
+
+────────────────────────────────────────
+🔹 One-line interview answers
+
+Q: Is AI-DLC the same as using Copilot/Q Developer?
+A: No. Those tools are often AI-assisted. AI-DLC is AI-driven across the lifecycle,
+   with human decision gates — not only autocomplete.
+
+Q: Why not AI-Managed?
+A: Complex systems have trade-offs, regulation, tribal knowledge, and irreversible
+   decisions. Humans must remain the accountability layer.
+
+────────────────────────────────────────
+🔹 Evolution story (Skill Builder theme)
+
+Traditional SDLC / Agile:
+  Human-paced rituals optimized for human typing + meetings
+
+AI enters coding:
+  Local productivity ↑, end-to-end agility often flat
+
+AI-DLC:
+  Reimagine process for AI orchestration + human judgment
+  Keep useful artefacts (stories, risks) that help human–AI symbiosis
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 2 SDLC evolution:
+  -

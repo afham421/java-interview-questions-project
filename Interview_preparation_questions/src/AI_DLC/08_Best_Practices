@@ -1,0 +1,57 @@
+08 — Best Practices (Skill Builder Theme — 7 Ideas)
+
+Related: `17_Prompt_Patterns_and_Anti_Patterns`, `16_Pro_Playbook`
+
+────────────────────────────────────────
+🔹 Remember these as anti-patterns flipped to practices
+
+1) Don’t ask AI to “solve everything in one shot”
+   Practice: plan → approve → one step → verify
+
+2) Improve context quality you give AI
+   Practice: Intent, constraints, examples, prior design, NFRs, failing tests
+
+3) Set boundaries so AI doesn’t expand scope silently
+   Practice: “Only Unit: Billing. Do not touch Auth.”
+
+4) Be careful with legacy / brownfield context
+   Practice: reverse-engineer models; humans correct tribal knowledge first
+
+5) Approve plans before execution
+   Practice: checkbox plan markdown; wait for APPROVED
+
+6) Measure whole lifecycle impact
+   Practice: not only “AI typed faster” — track Inception→prod outcomes
+
+7) Keep verification real (especially Walking Skeleton)
+   Practice: exact verify commands / tests / DoD; no slide-ware skeleton
+
+────────────────────────────────────────
+🔹 Pro checklist before you trust an AI step
+
+[ ] Plan exists with checkboxes
+[ ] Scope boundary stated
+[ ] Door type labeled (one-way / two-way) — see `07_One_Way_and_Two_Way_Doors`
+[ ] AC / DoD for this step is testable
+[ ] Context pack attached (only relevant files)
+[ ] You understand what will change
+[ ] Rollback / verify path exists if needed
+
+────────────────────────────────────────
+🔹 Context pack (what “good input” looks like)
+
+Attach only what the step needs:
+  - intent.md
+  - relevant stories + AC
+  - nfrs.md / risks.md excerpts
+  - current unit design file
+  - failing test or error log (for fixes)
+
+Too little context → hallucinated architecture
+Too much noise → diluted attention / wrong edits
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 5 Best practices:
+  -

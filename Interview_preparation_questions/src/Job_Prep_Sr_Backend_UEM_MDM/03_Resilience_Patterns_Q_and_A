@@ -1,0 +1,80 @@
+03 — Resilience Patterns — Interview Q&A
+
+JD: circuit breakers, retries, timeouts, fallbacks, rate limiting
+(UEM/MDM + operator BSS integrations)
+
+────────────────────────────────────────
+🔹 Pattern dictionary
+
+Q: Why resilience for this job?
+A: Vendor/operator APIs are slow, flaky, rate-limited, or down.
+   Without protection, one bad dependency can cascade and take your pods down.
+
+Q: Timeout — what and why?
+A: Bound wait time for remote calls. Prevents thread/connection starvation.
+   Always set connect + read timeouts. Prefer fail fast over hang forever.
+
+Q: Retry — when yes / when no?
+A: Retry transient failures (timeouts, 429, 502/503) with exponential backoff
+   + jitter. Never blindly retry non-idempotent writes unless you have
+   idempotency keys. Cap attempts.
+
+Q: Circuit breaker — explain?
+A: After failure threshold, “open” the circuit and stop calling dependency.
+   After wait, “half-open” probe; if healthy, close again.
+   Protects your service and gives dependency recovery time.
+   Common lib: Resilience4j.
+
+Q: Fallback — explain?
+A: Degraded response when primary path fails: cached data, default policy,
+   queued-for-later, or clear error to client. Fallback must be safe for
+   security/compliance (don’t invent fake compliance status).
+
+Q: Bulkhead?
+A: Isolate resources (separate thread pools / connection pools) so one
+   integration can’t consume all capacity.
+
+Q: Rate limiting — two directions?
+A: 1) Protect your API from clients (gateway / filter).
+   2) Respect vendor quotas when calling out (token bucket / client limiter).
+   JD cares about both.
+
+Q: Idempotency — why interviewers ask?
+A: Retries + at-least-once messaging create duplicates.
+   Use idempotency keys, unique constraints, and upsert/outbox patterns.
+
+────────────────────────────────────────
+🔹 How you’d implement in Spring
+
+Typical stack:
+  Resilience4j (CB, retry, timelimiter, bulkhead, ratelimiter)
+  + Micrometer metrics for open/close/failure rates
+  + structured logs with correlationId + vendor + operation
+
+Checklist per outbound call:
+  timeout → retry policy → circuit breaker → fallback → metrics → audit
+
+────────────────────────────────────────
+🔹 Scenario Q&A
+
+Q: Ivanti API returns 429. What do you do?
+A: Honor Retry-After if present; backoff + jitter; client-side rate limit;
+   don’t hammer; surface delayed processing via async/Kafka if UX allows;
+   alert if sustained.
+
+Q: Circuit opens during enrollment spike. Business impact?
+A: Fail fast with clear error / queue enrollments for retry.
+   Avoid cascading thread exhaustion. Show metrics + runbook action.
+
+Q: How do you test resilience?
+A: Fault injection in integration tests (WireMock delays/errors),
+   verify CB transitions, retry counts, and fallback behavior.
+   Load test dependency failure modes before release.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“For vendor/operator integrations I treat every remote call as unreliable:
+timeouts, bounded retries with backoff, circuit breakers, safe fallbacks,
+and rate limits. I measure failure rates and design idempotent operations so
+retries don’t corrupt device or billing state.”

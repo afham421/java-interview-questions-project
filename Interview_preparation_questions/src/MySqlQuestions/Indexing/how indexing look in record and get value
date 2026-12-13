@@ -1,0 +1,288 @@
+How indexing looks + how SELECT gets values
+(Simple words — composite index on salary + name)
+
+Related: `indexing (covering index & selectivity)`, `indexing scenario - composite WHERE order`
+
+────────────────────────────────────────
+🔹 Example table
+
+employees
+| id (PK) | name  | salary | age | dept |
+| ------- | ----- | ------ | --- | ---- |
+| 1       | Ali   | 50000  | 30  | IT   |
+| 2       | Sara  | 60000  | 28  | HR   |
+| 3       | Ali   | 70000  | 35  | IT   |
+| 4       | Bilal | 50000  | 40  | IT   |
+
+You create a composite (multi-column) index:
+
+CREATE INDEX idx_salary_name ON employees (salary, name);
+
+Think of the index as a **sorted mini phone-book**, NOT a copy of the whole row.
+
+────────────────────────────────────────
+🔹 What does the index look like? (InnoDB secondary index)
+
+Index leaf stores roughly:
+  (salary, name)  +  primary key id
+
+Sorted by salary, then name:
+
+| salary | name  | id (pointer) |
+| ------ | ----- | ------------ |
+| 50000  | Ali   | 1            |
+| 50000  | Bilal | 4            |
+| 60000  | Sara  | 2            |
+| 70000  | Ali   | 3            |
+
+Important:
+  Index does NOT store age, dept, … by default.
+  To get those columns, MySQL uses id → go to the real table row
+  (clustered index by PK). That trip is called **table lookup** / bookmark lookup.
+
+
+────────────────────────────────────────
+🔹 Case 1: SELECT *  WHERE indexed columns
+
+Query:
+
+SELECT *
+FROM employees
+WHERE salary = 50000
+  AND name = 'Ali';
+
+Step by step:
+
+1) MySQL opens index idx_salary_name
+2) Quickly finds entry: salary=50000, name=Ali → id=1
+   (binary search / B-Tree — not full table scan)
+3) SELECT * needs ALL columns (age, dept, …) which are NOT in the index
+4) So it uses id=1 → fetch full row from table
+5) Returns: id=1, name=Ali, salary=50000, age=30, dept=IT
+
+Picture:
+
+  WHERE (salary, name)
+       ↓
+  [ INDEX ]  → finds id=1
+       ↓
+  [ TABLE row id=1 ]  → get age, dept, everything
+       ↓
+  SELECT * result
+
+So:
+  Index = fast FIND which rows
+  Table  = get remaining columns for SELECT *
+
+
+────────────────────────────────────────
+🔹 Case 2: SELECT age  WHERE indexed columns
+
+Query:
+
+SELECT age
+FROM employees
+WHERE salary = 50000
+  AND name = 'Ali';
+
+age is NOT in the index. Flow is almost the same:
+
+1) Index finds (50000, Ali) → id=1
+2) Need age → go to table row id=1
+3) Read age=30
+4) Return 30
+
+Picture:
+
+  WHERE uses index ✅
+  SELECT age → still needs table lookup ❌ (age not in index)
+
+So indexing the WHERE columns helps FIND the row fast.
+It does NOT automatically mean “no table access” if you SELECT other columns.
+
+
+────────────────────────────────────────
+🔹 When can it avoid the table? (covering index)
+
+If you only need indexed columns:
+
+SELECT salary, name
+FROM employees
+WHERE salary = 50000 AND name = 'Ali';
+
+Index already has salary + name (+ id).
+→ Answer from index only → **covering / index-only**
+EXPLAIN often shows: Using index
+
+If you want SELECT age without table lookup, include age in the index:
+
+CREATE INDEX idx_salary_name_age ON employees (salary, name, age);
+
+Then:
+SELECT age WHERE salary=? AND name=?
+→ can be served from index alone.
+
+
+────────────────────────────────────────
+🔹 Side-by-side
+
+| Query | Index helps WHERE? | Need table lookup? | Why |
+| ----- | ------------------ | ------------------ | --- |
+| `SELECT * WHERE salary=? AND name=?` | Yes | Yes | * needs age, dept, … |
+| `SELECT age WHERE salary=? AND name=?` | Yes | Yes | age not in index |
+| `SELECT salary, name WHERE salary=? AND name=?` | Yes | No (usually) | covering |
+| `SELECT * WHERE age=?` (age not indexed) | No | Full scan / other plan | WHERE column not in index |
+
+
+────────────────────────────────────────
+🔹 Cost of each scenario (how much work inside MySQL)
+
+Important:
+  From your app it is still **1 SQL query** (1 round-trip).
+  “Cost” here = internal work: index probes + table (PK) lookups + rows touched.
+  Exact numbers vary; think in **steps per matching row**.
+
+
+Assume: WHERE matches **N rows** (N = 1 in the Ali/50000 example).
+
+
+──────── Scenario A: SELECT * WHERE salary=? AND name=? ────────
+
+Internal work (typical InnoDB):
+  1) Search secondary index idx_salary_name     → find N ids
+  2) For EACH id → lookup clustered table row   → N table lookups
+  3) Build full row for SELECT *
+
+Cost model:
+  ≈ 1 index range/seek  +  N table lookups
+  If N=1 → about **2 data touches** (index entry + full row)
+  If N=100 → 1 index scan of 100 entries + **100 table lookups** (heavier)
+
+App queries: **1**
+Extra pain: table lookup for every match because of `*`
+
+
+──────── Scenario B: SELECT age WHERE salary=? AND name=? ────────
+
+Same WHERE path as A:
+  1) Index seek → N ids
+  2) For EACH id → table lookup to read age
+
+Cost model:
+  ≈ 1 index seek  +  N table lookups
+  Almost **same cost class as SELECT *** for finding rows
+  (you read less columns from the row, but you still jump to the row)
+
+App queries: **1**
+Myth to avoid: “I selected only age so no table access” → FALSE unless covering
+
+
+──────── Scenario C: SELECT salary, name WHERE salary=? AND name=? (covering) ────────
+
+  1) Index seek only
+  2) Read salary, name from index leaf
+  3) **No** table lookup
+
+Cost model:
+  ≈ 1 index seek / index-only scan of N entries
+  If N=1 → about **1 data touch** (index only)
+  If N=100 → scan 100 index entries, **0 table lookups**
+
+App queries: **1**
+Cheapest of A/B/C when N is large (avoids N random table jumps)
+
+
+──────── Scenario D: SELECT age with covering index (salary, name, age) ────────
+
+CREATE INDEX idx_salary_name_age ON employees (salary, name, age);
+
+Same as C → index-only:
+  ≈ 1 index seek + read age from index
+  **0 table lookups**
+
+App queries: **1**
+
+
+──────── Scenario E: SELECT * WHERE age=?  (age NOT indexed) ────────
+
+No useful index on age → often **full table scan**
+  Read ~ALL rows in table, check age
+  Cost ≈ scan whole table (M rows), not “1 + N”
+
+App queries: **1**
+But internal cost can be huge (M page reads)
+
+
+────────────────────────────────────────
+🔹 Cost cheat sheet
+
+| Scenario | App SQL count | Index lookups | Table (PK) lookups | Rough cost if N matches |
+| -------- | ------------- | ------------- | ------------------ | ----------------------- |
+| A `SELECT *` + indexed WHERE | 1 | Yes (find N) | **N** | Index + N row fetches |
+| B `SELECT age` + indexed WHERE | 1 | Yes (find N) | **N** | Almost like A (still N lookups) |
+| C `SELECT salary,name` covering | 1 | Yes (find N) | **0** | Index only |
+| D `SELECT age` + covering incl. age | 1 | Yes | **0** | Index only |
+| E `WHERE age=?` no index | 1 | No | Scan ~all rows | Full table scan |
+
+One-line memory:
+  App always sends **1 query**.
+  Cost explodes with **N table lookups** or **full scan**, not with “number of SQL strings.”
+
+
+────────────────────────────────────────
+🔹 Why N table lookups hurt
+
+Secondary index → PK → row is often **random I/O** per row.
+So:
+  1000 matches with SELECT *  ≈ 1000 random row gets (expensive)
+  1000 matches covering       ≈ sequential-ish index leaf read (cheaper)
+
+That’s why covering indexes matter for hot queries.
+
+
+────────────────────────────────────────
+🔹 EXPLAIN hints (optional)
+
+| Extra / type idea | Meaning |
+| ----------------- | ------- |
+| `ref` / `range` on idx_salary_name | Using your index for WHERE |
+| `Using index` | Covering — no table lookup |
+| `Using index condition` | Index used; may still filter more |
+| Without index on WHERE | Often `ALL` = full table scan |
+
+
+────────────────────────────────────────
+🔹 Composite index order (salary, name)
+
+Index is (salary first, then name).
+
+Works well:
+  WHERE salary = 50000
+  WHERE salary = 50000 AND name = 'Ali'
+  WHERE salary > 50000          (range on left column)
+
+Often does NOT use index well:
+  WHERE name = 'Ali'            (skips left column — left-most prefix rule)
+
+So “index on two columns” ≠ “any one of them alone always works.”
+Left column matters.
+
+
+────────────────────────────────────────
+🔹 Tiny mental model
+
+Index = sorted stickers with (salary, name, id)
+Table  = full employee file by id
+
+1) Use stickers to find id fast
+2) Open file by id if you need more columns (age, * , dept)
+3) If sticker already has everything you SELECT → don’t open file
+
+
+────────────────────────────────────────
+⭐ Interview answer
+
+“A composite index on (salary, name) stores those columns plus the PK in a B-Tree.
+From the app it’s still one SQL query, but inside MySQL: index find N ids, then often N table lookups for non-indexed select columns.
+SELECT * and SELECT age with that WHERE both typically cost index seek + N PK lookups.
+SELECT only salary,name (or a covering index that includes age) can be index-only — 0 table lookups — which is much cheaper when N is large.”

@@ -1,0 +1,111 @@
+11 — UEM / MDM / Ivanti Domain — Interview Q&A
+
+JD: integrate UEM/MDM vendor platforms + operator BSS
+Nice-to-have: Ivanti EPMM/Neurons/MTD, enrollment, policies, compliance, etc.
+Goal: sound fluent in domain even if not hands-on yet
+
+────────────────────────────────────────
+🔹 Domain glossary (memorize)
+
+Q: What is MDM?
+A: Mobile Device Management — enroll, configure, secure, monitor phones/tablets.
+
+Q: What is UEM?
+A: Unified Endpoint Management — MDM + laptops/desktops/IoT endpoints in one
+   control plane (broader than classic mobile-only MDM).
+
+Q: What is MTD?
+A: Mobile Threat Defense — detects malware, network/system threats on devices;
+   often integrates with UEM for automated response (quarantine/policy).
+
+Q: Enrollment?
+A: Process of bringing a device under management (user/device identity,
+   certificates/profiles installed, management channel established).
+
+Q: Profile / Policy?
+A: Desired configuration: Wi-Fi, VPN, password rules, encryption, app allowlist,
+   restriction settings pushed to device.
+
+Q: Compliance?
+A: Device state vs required policy (pass/fail). Non-compliant may block access
+   (conditional access) or trigger remediation tasks.
+
+Q: App distribution?
+A: Push/install enterprise apps, managed Google Play / Apple VPP style flows,
+   version updates, retire apps.
+
+Q: Lost mode / wipe / lock?
+A: Security actions if device lost/stolen: locate/lock/wipe corporate data.
+   High-risk operations → strong auth + audit.
+
+Q: Android Enterprise / Apple MDM-ABM / Windows management?
+A: Platform-specific management frameworks:
+   Android Enterprise work profiles/fully managed
+   Apple MDM + ABM/ASM for supervised corporate devices
+   Windows via EPM/MDM policies/CSP-like controls
+
+────────────────────────────────────────
+🔹 Ivanti products (JD names)
+
+Q: Ivanti Neurons?
+A: Ivanti’s cloud/platform direction for endpoint/UEM-style management and
+   automation (inventory, insights, actions). Interview: “vendor control plane
+   we integrate via APIs for inventory/ops.”
+
+Q: Ivanti EPM / Endpoint Manager?
+A: Historically strong for Windows desktop/server endpoint management
+   (inventory, patches, software distribution, remote tasks).
+
+Q: Ivanti EPMM?
+A: Enterprise Mobility Management / mobile UEM lineage (mobile enrollment,
+   policies, apps, compliance).
+
+Q: What API integration objects will they ask about?
+A: device inventory, enrollment status, policies/tasks, packages/software,
+   compliance state, threat findings from MTD.
+
+────────────────────────────────────────
+🔹 Backend integration design (how YOU should answer)
+
+Q: How would you integrate a UEM vendor API?
+A: Hexagonal adapter around vendor client; map vendor DTOs → domain model;
+   timeouts/retries/CB; idempotent upserts by external device id;
+   async sync via Kafka for large inventories; store raw+normalized fields;
+   audit security actions; multi-tenant credentials per customer.
+
+Q: Webhook vs polling?
+A: Webhooks for near-real-time events; polling/reconciliation job for missed
+   events and drift repair. Always need reconciliation in device management.
+
+Q: Operator BSS systems?
+A: Telecom Business Support Systems (customer, subscription, billing, orders).
+   Your telecom background helps: map device/subscription lifecycle to BSS
+   events carefully with idempotency.
+
+────────────────────────────────────────
+🔹 Scenario Q&A
+
+Q: 100k devices need policy update.
+A: Don’t call vendor synchronously per UI click for all.
+   Enqueue work, batch with rate limits, track job progress, retry failures,
+   report partial success, audit completion.
+
+Q: MTD reports threat on device.
+A: Ingest threat event → enrich device/tenant → evaluate playbook
+   (notify / quarantine / block access) → call UEM action API → audit SIEM
+   → ensure idempotent handling of duplicate threat events.
+
+Q: You don’t have Ivanti experience — what do you say?
+A: “I haven’t used Ivanti day-to-day, but I’ve built telecom/banking
+   integration backends with secure APIs, async processing, and strong
+   auditability. I learn vendor APIs fast by modeling inventory/state machines
+   and putting them behind adapters with contract tests.”
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“UEM/MDM is about enrolling endpoints, pushing policies/apps, measuring
+compliance, and taking secure actions like lock/wipe, often enriched by MTD
+threat signals. As a backend engineer I’d integrate vendor APIs behind
+adapters, sync inventory/compliance asynchronously, enforce tenant security,
+and audit privileged actions end to end.”

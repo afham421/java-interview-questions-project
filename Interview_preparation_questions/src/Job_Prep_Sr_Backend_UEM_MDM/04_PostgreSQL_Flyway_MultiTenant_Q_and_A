@@ -1,0 +1,102 @@
+04 — PostgreSQL / Flyway / Multi-Tenant — Interview Q&A
+
+JD: PostgreSQL/PostGIS, Flyway, query/index/pool tuning for multi-tenant scale
+Your background: MySQL/MariaDB + JPA — map concepts confidently
+
+────────────────────────────────────────
+🔹 PostgreSQL fundamentals
+
+Q: Postgres vs MySQL — interview-safe answer?
+A: Both strong RSQL databases. Postgres strengths: richer SQL, JSONB,
+   strong standards compliance, extensions (PostGIS), excellent planner tooling.
+   I’d transfer indexing/transaction discipline from MySQL and learn Postgres
+   specifics (EXPLAIN ANALYZE, MVCC vacuum, JSONB, extensions).
+
+Q: What is Multi-Version Concurrency Control (MVCC)?
+A: Readers don’t block writers by seeing a snapshot. Old row versions remain
+   until vacuumed. Implication: update-heavy tables need vacuum/autovacuum
+   awareness and good indexing.
+
+Q: EXPLAIN ANALYZE — why?
+A: Shows actual plan + timings. Used to find seq scans, bad joins,
+   missing indexes, and wrong estimates before optimizing blindly.
+
+Q: Index types you should mention?
+A: B-tree (default equality/range), partial indexes, composite indexes,
+   covering/index-only scans, GIN for JSONB/arrays, GiST/SP-GiST for PostGIS.
+
+Q: Transactions isolation — practical view?
+A: Default READ COMMITTED in Postgres. Know dirty/non-repeatable/phantom
+   reads. For critical enroll/compliance updates, use explicit locking or
+   higher isolation carefully; prefer optimistic versioning when possible.
+
+────────────────────────────────────────
+🔹 Flyway
+
+Q: What is Flyway?
+A: Versioned DB migration tool. SQL/Java migrations applied in order,
+   tracked in flyway_schema_history. Makes schema changes repeatable across
+   envs and pods.
+
+Q: Flyway best practices?
+A: Forward-only migrations, small reversible-friendly changes when possible,
+   never edit applied scripts, expand/contract for zero-downtime,
+   run migrations in CI/CD before app traffic (or controlled init job).
+
+Q: Expand/contract pattern?
+A: Expand: add new column/table compatible with old code.
+   Migrate data.
+   Switch reads/writes.
+   Contract: remove old column later.
+   Avoid lock-heavy big-bang renames in one release.
+
+────────────────────────────────────────
+🔹 Multi-tenant data
+
+Q: Multi-tenant strategies?
+A: 1) Shared schema + tenant_id column (common)
+   2) Schema-per-tenant
+   3) DB-per-tenant
+   Most SaaS backends use shared schema + strict tenant filters.
+
+Q: Biggest multi-tenant risks?
+A: Tenant data leak (missing WHERE tenant_id), noisy neighbor queries,
+   hot tenants exhausting pool, poorly selective indexes without tenant_id
+   leading column.
+
+Q: How do you prevent cross-tenant leaks?
+A: Mandatory tenant context in request (JWT claim), repository filters /
+   Hibernate filters, automated tests for isolation, deny-by-default queries,
+   audit access to sensitive device/compliance data.
+
+Q: Connection pool tuning (HikariCP)?
+A: Size ≈ roughly (cores * 2) + disk spindles for many apps, but measure.
+   Too large = DB overload. Separate pools for heavy jobs if needed.
+   Watch wait times, active connections, slow queries.
+
+────────────────────────────────────────
+🔹 PostGIS (nice-to-have / JD mentions it)
+
+Q: What is PostGIS?
+A: Postgres extension for geospatial types/queries (points, polygons).
+   Used for geofences / location checks on devices.
+
+Q: Hibernate Spatial / JTS?
+A: Java libraries/types to map geometry and run spatial queries from JPA.
+   Interview line: “Store geofence polygons, query devices within area.”
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: Compliance report query is slow for one tenant with millions of devices.
+A: EXPLAIN ANALYZE → ensure composite index (tenant_id, status, updated_at),
+   avoid SELECT *, paginate, pre-aggregate where needed, check pool waits,
+   consider read replica for reporting.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I design multi-tenant schemas with strict tenant isolation, tune indexes and
+queries with EXPLAIN ANALYZE, manage schema with Flyway versioned migrations,
+and size connection pools for many pods. For location features I’d use PostGIS
+with careful spatial indexing.”

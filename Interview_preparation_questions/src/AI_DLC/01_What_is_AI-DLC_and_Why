@@ -1,0 +1,62 @@
+01 — What is AI-DLC and Why It Exists
+
+Related: `02_Three_Ways_People_Use_AI`, `00_AWS_AI-DLC_Foundations_Start_Here`
+
+────────────────────────────────────────
+🔹 Definition
+
+AI-DLC = AI-Driven Development Lifecycle
+
+AWS methodology for building software where:
+  - AI orchestrates planning, decomposition, design proposals, and generation
+  - Humans keep decisions, validation, risk ownership, and accountability
+
+Not “paste ChatGPT into Scrum.”
+Not “AI ships alone.”
+It is a rebuilt lifecycle for AI-era delivery.
+
+────────────────────────────────────────
+🔹 Why AI-DLC exists (simple)
+
+Problem:
+  Teams adopt AI coding tools → coding gets faster
+  but the rest of delivery stays slow:
+    requirements → design → review → test → ops → decisions
+
+Result:
+  Local speed (typing) without system speed (ship value)
+
+AI-DLC answer:
+  Don’t only bolt AI onto old Agile rituals.
+  Rebuild the lifecycle so AI plans / decomposes / generates,
+  and humans approve at critical checkpoints (“loss function”).
+
+────────────────────────────────────────
+🔹 What changes vs traditional SDLC
+
+| Old bottleneck | AI-DLC shift |
+| -------------- | ------------ |
+| Writing code | Often no longer #1 bottleneck |
+| Waiting on requirements / design clarity | Compress with Mob Elaboration |
+| Silo handoffs | Continuous cross-functional collaboration |
+| Week-long sprints as default cadence | Bolts (hours/days) when AI compresses loops |
+| Human invents every plan | AI proposes Level-1 plan; humans moderate |
+
+Interview line:
+  “Coding got faster; decision and validation quality became the bottleneck.
+   AI-DLC redesigns the lifecycle around that reality.”
+
+────────────────────────────────────────
+🔹 What stays human (never outsource)
+
+- Business Intent and priorities
+- Accept / reject of plans and designs
+- Security, compliance, billing correctness
+- Production changes with high blast radius
+- Accountability when something breaks
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 1 Intro:
+  -

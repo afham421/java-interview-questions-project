@@ -1,0 +1,202 @@
+Future vs CompletableFuture
+
+Related: `callable vs future`, `ExecutorService`,
+`Future_CompletableFuture/`, `virtual threads`
+
+Both represent the result of an asynchronous computation.
+CompletableFuture = Future + rich async composition (Java 8+).
+
+────────────────────────────────────────
+🔹 Quick comparison
+
+| Feature              | Future                         | CompletableFuture                          |
+| -------------------- | ------------------------------ | ------------------------------------------ |
+| Since                | Java 5                         | Java 8                                     |
+| Blocking get         | Yes (`get()`)                  | Yes (`get()` / `join()`) still block       |
+| Non-blocking style   | No (mostly poll/get)           | Yes (thenApply / thenAccept / …)           |
+| Chaining             | No                             | Yes                                        |
+| Combine many         | Hard / manual                  | thenCombine, allOf, anyOf                  |
+| Exception handling   | Via get() → ExecutionException | exceptionally, handle, whenComplete        |
+| Manual complete      | No                             | complete / completeExceptionally           |
+| Implements           | Future                         | Future + CompletionStage                   |
+| Best for             | Simple submit + wait           | Pipelines, fan-out/fan-in async flows      |
+
+────────────────────────────────────────
+🔹 1) Future (Java 5)
+
+Handle returned by ExecutorService.submit(Callable/Runnable).
+
+Main methods:
+  get()                 → block until result (T)
+  get(timeout, unit)    → block with timeout
+  isDone()              → boolean
+  isCancelled()         → boolean
+  cancel(mayInterrupt)  → boolean
+
+Limits:
+  - get() blocks caller
+  - no clean callback chaining
+  - combining dependent async steps is awkward
+
+Example:
+ExecutorService executor = Executors.newFixedThreadPool(1);
+
+Future<Integer> future = executor.submit(() -> {
+    Thread.sleep(2000);
+    return 42;
+});
+
+try {
+    Integer result = future.get(); // blocks
+    System.out.println("Result: " + result);
+} catch (InterruptedException | ExecutionException e) {
+    e.printStackTrace();
+} finally {
+    executor.shutdown();
+}
+
+────────────────────────────────────────
+🔹 2) CompletableFuture (Java 8)
+
+Implements Future + CompletionStage.
+Still has get/isDone/cancel, plus non-blocking continuation APIs.
+
+Create:
+  supplyAsync(() -> value)     // returns result
+  runAsync(() -> { ... })      // void task
+  completedFuture(value)       // already done
+  new CompletableFuture<>()    // manual completion later
+
+Chain / consume:
+  thenApply(fn)        // T -> U (map)
+  thenAccept(consumer) // consume T, returns CompletableFuture<Void>
+  thenRun(runnable)    // ignore result, run next side-effect
+  thenCompose(fn)      // T -> CompletableFuture<U> (flatMap / avoid nesting)
+
+Combine:
+  thenCombine(other, fn) // both results
+  allOf(cf1, cf2, ...)   // wait all (Void), then join each
+  anyOf(cf1, cf2, ...)   // first completed
+
+Exceptions:
+  exceptionally(ex -> fallback)
+  handle((ok, ex) -> ...)
+  whenComplete((ok, ex) -> ...) // side-effect, pass-through
+
+Manual:
+  complete(value) → boolean
+  completeExceptionally(ex) → boolean
+
+get() vs join():
+  get()  → checked InterruptedException, ExecutionException
+  join() → unchecked CompletionException (convenient in lambdas)
+  Both can block.
+
+Example:
+CompletableFuture<Integer> future = CompletableFuture.supplyAsync(() -> {
+    try {
+        Thread.sleep(2000);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new RuntimeException(e);
+    }
+    return 42;
+});
+
+future.thenApply(n -> n * 2)
+      .thenAccept(result -> System.out.println("Result: " + result))
+      .exceptionally(ex -> {
+          System.out.println("Failed: " + ex.getMessage());
+          return null;
+      });
+
+// If main may exit early, keep process alive or join at the end:
+// future.join();
+
+────────────────────────────────────────
+🔹 thenApply vs thenCompose (interview favorite)
+
+thenApply:
+  sync mapping on result  → like Stream.map
+  Function<T, U>
+
+thenCompose:
+  async dependent stage  → like Stream.flatMap
+  Function<T, CompletionStage<U>>
+  Use when next step itself returns CompletableFuture (avoid CF<CF<U>>)
+
+────────────────────────────────────────
+🔹 Default executor warning
+
+supplyAsync / runAsync without executor use ForkJoinPool.commonPool()
+(for non-virtual default async).
+
+For production I/O:
+  pass your own Executor / virtual-thread executor
+
+CompletableFuture.supplyAsync(this::callApi, myExecutor);
+
+────────────────────────────────────────
+🔹 allOf example (fan-in)
+
+CompletableFuture<String> a = CompletableFuture.supplyAsync(() -> "A");
+CompletableFuture<String> b = CompletableFuture.supplyAsync(() -> "B");
+
+CompletableFuture<Void> all = CompletableFuture.allOf(a, b);
+all.thenRun(() -> {
+    System.out.println(a.join() + b.join());
+});
+
+────────────────────────────────────────
+🔹 When to use what?
+
+Future:
+  Simple ExecutorService task, one result, blocking wait OK
+
+CompletableFuture:
+  Multi-step async pipeline
+  Call 2–N services in parallel then merge
+  Callback-style non-blocking continuation
+  Need manual completion (bridge callbacks → Future)
+
+Modern backend preference:
+  CompletableFuture (or reactive/WebFlux where already used)
+  + bounded executor / virtual threads for blocking I/O
+
+────────────────────────────────────────
+🔹 Common traps
+
+1) Calling get()/join() everywhere → still blocking; loses CF benefit
+2) Forgetting custom executor for blocking I/O on commonPool
+3) thenApply for async function that returns CF → should use thenCompose
+4) Main thread ends before async callbacks run (daemon-ish pool behavior)
+5) exceptionally recovers and returns value; understand where chain continues
+6) cancel on CF does not always interrupt underlying supplyAsync work reliably
+   the way people expect — design tasks to be interrupt-aware / timeouts
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: Difference between Future and CompletableFuture?
+A: Future is a basic async result handle (mainly get/cancel/isDone).
+   CompletableFuture adds chaining, combining, callbacks, richer exception
+   handling, and manual completion.
+
+Q: Is CompletableFuture non-blocking?
+A: Continuations (thenApply/thenAccept…) are non-blocking to register.
+   get()/join() still block if you call them.
+
+Q: Future vs Callable?
+A: Callable = task. Future = result handle after submit.
+   (See `callable vs future`)
+
+Q: Why prefer CompletableFuture in microservices?
+A: Parallel vendor/API calls + compose results + handle failures in one pipeline.
+
+────────────────────────────────────────
+⭐ Interview short answer
+
+“Future gives a simple async handle: get() for the result, isDone/cancel —
+but no chaining. CompletableFuture implements Future and adds thenApply/
+thenCompose, combining (allOf), exception handlers, and complete(). Prefer
+CompletableFuture for modern async workflows; use get()/join() sparingly.”

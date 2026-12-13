@@ -1,0 +1,60 @@
+18 — Study + Practice Checklist
+
+Related: `00_AWS_AI-DLC_Foundations_Start_Here`
+
+────────────────────────────────────────
+🔹 Learn (Skill Builder)
+
+[ ] Introduction — `01_What_is_AI-DLC_and_Why`
+[ ] SDLC evolution — `02_Three_Ways_People_Use_AI`
+[ ] Principles (own words) — `05_Key_Principles`
+[ ] Workflow & collaboration — `06_Workflow_and_Collaboration`
+[ ] One-way / two-way doors — `07_One_Way_and_Two_Way_Doors`
+[ ] Best practices — `08_Best_Practices`
+[ ] Planning / measurement — `09_Planning_Implementation_Measurement`
+[ ] Inception deep dive — `10_Inception_Deep_Dive`
+[ ] Construction deep dive — `11_Construction_Deep_Dive`
+[ ] Operations skim — `12_Operations`
+[ ] Assessment / Knowledge Badge
+
+Workshop (optional longer lab):
+[ ] AI-DLC workshop greenfield path
+
+────────────────────────────────────────
+🔹 Implement
+
+[ ] Folder layout + standing instruction (`16_Pro_Playbook` Step 0)
+[ ] One real Intent written
+[ ] Full Inception pack once
+[ ] One Walking Skeleton shipped
+[ ] Two Bolts with PR-quality review
+[ ] At least one ADR labeled one-way door
+[ ] Link design to EC2/RDS/S3 choices (`14_Connect_to_Java_Spring_AWS`)
+[ ] Ops smoke + one alarm idea (CPU scale)
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 1 Intro:
+  -
+
+Module 2 SDLC evolution:
+  -
+
+Module 3 Principles (your words):
+  -
+
+Module 4 Workflow / collaboration / doors:
+  -
+
+Module 5 Best practices:
+  -
+
+Module 6 Plan / measure:
+  -
+
+Module 7 Inception deep dive:
+  -
+
+Module 8 Construction deep dive:
+  -

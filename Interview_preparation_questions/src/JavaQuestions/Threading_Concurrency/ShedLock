@@ -1,0 +1,318 @@
+ShedLock (Distributed Scheduler Lock)
+
+Related: `types of lock`, `@Scheduled`, Kubernetes multi-replica jobs,
+`Job_Prep_Sr_Backend_UEM_MDM/05_Redis_ShedLock_Jobs_Q_and_A`
+
+────────────────────────────────────────
+🔹 What is ShedLock?
+
+ShedLock is a Java library that makes sure a scheduled task runs on
+only one node at a time in a cluster (many pods / JVMs).
+
+Problem it solves:
+  Spring @Scheduled runs independently on EVERY application instance.
+  On Kubernetes with 5 replicas → same job runs 5 times → duplicates.
+
+ShedLock:
+  Before job runs, try to acquire a distributed lock in a shared store
+  (DB / Redis / etc.).
+  Only the winner runs the job.
+  Others skip until lock is free.
+
+────────────────────────────────────────
+🔹 Why local locks are not enough
+
+synchronized / ReentrantLock:
+  Work only inside ONE JVM.
+
+Many pods = many JVMs:
+  Need a shared lock store → distributed lock.
+  ShedLock is a popular, simple choice for schedulers.
+
+────────────────────────────────────────
+🔹 Core idea (how it works)
+
+1) Job triggers on a node (@Scheduled)
+2) ShedLock tries INSERT/lock row (or Redis key) for lock name
+3) If acquired → run method
+4) Keep lock until job finishes (with max time limits)
+5) Release / expire lock
+6) Other nodes see lock held → skip execution
+
+Lock metadata typically includes:
+  name, locked_at, lock_until, locked_by
+
+────────────────────────────────────────
+🔹 Important annotations / config
+
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
+@SchedulerLock(
+    name = "syncDeviceCompliance",
+    lockAtLeastFor = "PT1M",
+    lockAtMostFor = "PT10M"
+)
+
+Meaning:
+  name          → unique lock key for this job
+  lockAtMostFor → max lock duration (safety if node crashes mid-job)
+  lockAtLeastFor → minimum hold time (prevents other nodes running too soon
+                   if job finishes very fast and schedule is tight)
+
+────────────────────────────────────────
+🔹 Spring Boot example (JDBC)
+
+// dependency: net.javacrumbs.shedlock:shedlock-spring
+// + shedlock-provider-jdbc-template (or redis)
+
+@Configuration
+@EnableScheduling
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
+public class SchedulerConfig {
+
+    @Bean
+    public LockProvider lockProvider(DataSource dataSource) {
+        return new JdbcTemplateLockProvider(
+            JdbcTemplateLockProvider.Configuration.builder()
+                .withJdbcTemplate(new JdbcTemplate(dataSource))
+                .usingDbTime()
+                .build()
+        );
+    }
+}
+
+@Component
+public class ComplianceJob {
+
+    @Scheduled(cron = "0 */5 * * * *")
+    @SchedulerLock(name = "complianceSyncJob",
+                   lockAtLeastFor = "PT1M",
+                   lockAtMostFor = "PT8M")
+    public void sync() {
+        // only one pod runs this
+    }
+}
+
+────────────────────────────────────────
+🔹 JDBC vs Redis — do you need a table?
+
+Common confusion:
+  JDBC ShedLock  → YES, you need a DB table
+  Redis ShedLock → NO DB table (uses Redis keys)
+
+JDBC case:
+  ShedLock stores locks as rows in a table (usually `shedlock`).
+  Without this table, JDBC LockProvider cannot work.
+
+Typical JDBC table:
+CREATE TABLE shedlock (
+  name       VARCHAR(64)  NOT NULL,
+  lock_until TIMESTAMP(3) NOT NULL,
+  locked_at  TIMESTAMP(3) NOT NULL,
+  locked_by  VARCHAR(255) NOT NULL,
+  PRIMARY KEY (name)
+);
+
+Columns meaning:
+  name       → lock / job name
+  lock_until → lock expiry time (related to lockAtMostFor)
+  locked_at  → when lock was taken
+  locked_by  → which instance/pod holds it
+
+Redis case:
+  No SQL table.
+  Lock metadata lives in Redis keys (with expiry behavior).
+
+Quick compare:
+| Provider | Shared store | Extra schema needed?      |
+| -------- | ------------ | ------------------------- |
+| JDBC     | Database     | Yes — `shedlock` table    |
+| Redis    | Redis        | No table — Redis keys     |
+
+────────────────────────────────────────
+🔹 Implement ShedLock via Redis (Spring Boot)
+
+1) Dependencies (Maven)
+<!-- scheduling support is in spring-boot-starter -->
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-data-redis</artifactId>
+</dependency>
+<dependency>
+  <groupId>net.javacrumbs.shedlock</groupId>
+  <artifactId>shedlock-spring</artifactId>
+  <version>5.16.0</version> <!-- use one consistent ShedLock version -->
+</dependency>
+<dependency>
+  <groupId>net.javacrumbs.shedlock</groupId>
+  <artifactId>shedlock-provider-redis-spring</artifactId>
+  <version>5.16.0</version>
+</dependency>
+
+2) Redis connection
+# application.yml / properties
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+# spring.data.redis.password=...
+
+3) Enable scheduling + ShedLock + Redis LockProvider
+@Configuration
+@EnableScheduling
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
+public class ShedLockRedisConfig {
+
+    @Bean
+    public LockProvider lockProvider(RedisConnectionFactory connectionFactory) {
+        // env/namespace prefix keeps locks isolated per env (dev/stage/prod)
+        return new RedisLockProvider(connectionFactory, "prod");
+    }
+}
+
+Imports:
+  net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock
+  net.javacrumbs.shedlock.provider.redis.spring.RedisLockProvider
+  org.springframework.data.redis.connection.RedisConnectionFactory
+
+4) Annotate the scheduled job
+@Component
+public class ComplianceJob {
+
+    @Scheduled(cron = "0 */5 * * * *")
+    @SchedulerLock(
+        name = "complianceSyncJob",
+        lockAtLeastFor = "PT1M",
+        lockAtMostFor = "PT8M"
+    )
+    public void sync() {
+        // only one pod runs this
+    }
+}
+
+How Redis lock works (idea):
+  ShedLock tries to create/hold a Redis key for lock name with TTL-ish expiry
+  based on lockAtMostFor. Winner runs job; other pods skip.
+  No JDBC shedlock table needed when using Redis provider.
+
+Redis tips:
+  - Use a unique lock name per job
+  - Use environment prefix in RedisLockProvider ("dev"/"prod") so envs don’t clash
+  - Redis must be reachable from all pods
+  - Jobs should still be idempotent
+  - If Redis is down, lock acquire fails → job won’t run (alert on this)
+
+────────────────────────────────────────
+🔹 Lock providers (common)
+
+| Provider              | Store    | Notes                              |
+| --------------------- | -------- | ---------------------------------- |
+| JDBC / R2DBC          | Database | Needs shedlock table               |
+| Redis                 | Redis    | Fast; good if Redis already used   |
+| Mongo / ZooKeeper…    | Other    | Depending on infra                 |
+
+Interview line:
+  “ShedLock is the API; LockProvider is the shared store (JDBC or Redis).”
+
+────────────────────────────────────────
+🔹 lockAtMostFor vs lockAtLeastFor (interview favorite)
+
+lockAtMostFor:
+  If app dies while holding lock, lock auto-expires after this time
+  so cluster is not blocked forever.
+  Must be LONGER than worst-case job runtime (with buffer).
+
+lockAtLeastFor:
+  Even if job finishes in 1 second, keep lock at least this long.
+  Stops another instance from immediately re-running when schedules overlap
+  or clocks skew slightly.
+
+Bad config example:
+  Job can run 15 minutes, but lockAtMostFor = 2 minutes
+  → another pod may start while first is still running.
+
+────────────────────────────────────────
+🔹 ShedLock vs Redis SET NX (raw lock)
+
+Raw Redis lock:
+  You hand-roll acquire/release/TTL/renewal/fencing — easy to get wrong.
+
+ShedLock:
+  Higher-level for scheduled methods
+  Integrates with Spring @Scheduled
+  Handles lock at least/most semantics
+  Multiple providers
+
+Still:
+  Your job should be idempotent (duplicates can still happen in edge cases).
+
+────────────────────────────────────────
+🔹 Alternatives to ShedLock
+
+1) Kubernetes CronJob (separate workload, one run by design)
+2) Quartz cluster mode with DB job store
+3) Leader election (only leader schedules)
+4) Push work to Kafka; consumers process with group semantics
+5) Cloud scheduler → one HTTP trigger to one service
+
+Choose ShedLock when you already have @Scheduled inside the app
+and want minimal change for multi-replica safety.
+
+────────────────────────────────────────
+🔹 Best practices
+
+- Unique lock name per job
+- lockAtMostFor > max expected runtime
+- Make jobs idempotent (DB unique keys / upserts)
+- Monitor skipped vs executed runs
+- Don’t use ShedLock as a general business mutex for long user requests
+  (it’s mainly for scheduled/batch style tasks)
+- Prefer short critical sections; don’t hold locks longer than needed
+- For huge work: lock only to enqueue, process async with workers
+
+────────────────────────────────────────
+🔹 Failure scenarios
+
+Node crashes mid-job:
+  Lock expires at lockAtMostFor → another node can run later.
+  Design job restartable/idempotent.
+
+Clock skew between pods:
+  Prefer provider options using DB server time (usingDbTime()) when possible.
+
+Lock store down (DB/Redis unavailable):
+  Jobs may fail to acquire lock / error — decide alert + fallback policy.
+
+Two runs still happened:
+  Usually misconfigured lock times, wrong lock name, or non-idempotent logic.
+  Fix config + add idempotency keys.
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What is ShedLock?
+A: A distributed lock library that ensures scheduled tasks run on only one
+   instance in a multi-node deployment.
+
+Q: Why do we need it with Spring @Scheduled on Kubernetes?
+A: Each pod runs its own scheduler. Without a distributed lock, the same cron
+   fires on every replica.
+
+Q: Where is the lock stored?
+A: In a shared LockProvider — commonly JDBC table or Redis.
+
+Q: What if the pod dies while holding the lock?
+A: lockAtMostFor expires the lock so another instance can take over later.
+
+Q: Is ShedLock enough without idempotency?
+A: No. Rare duplicate/overlap edge cases can still occur. Business writes
+   should still be idempotent.
+
+Q: ShedLock vs synchronized?
+A: synchronized = one JVM. ShedLock = many JVMs/pods via shared store.
+
+────────────────────────────────────────
+✅ Interview short answer
+
+“ShedLock is a distributed lock for schedulers. In a multi-pod Spring Boot
+app, @Scheduled would otherwise run everywhere. ShedLock acquires a lock in
+DB/Redis so only one instance executes the job, using lockAtMostFor and
+lockAtLeastFor for crash safety and tight schedules. Jobs should still be
+idempotent.”

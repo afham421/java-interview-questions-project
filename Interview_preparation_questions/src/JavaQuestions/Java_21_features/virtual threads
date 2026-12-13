@@ -1,0 +1,167 @@
+Virtual Threads (Java 21)
+
+Related: Project Loom; also `Threading_Concurrency/virtual threads`
+Job prep: `Job_Prep_Sr_Backend_UEM_MDM/01_Java21_SpringBoot3_Q_and_A`
+
+Preview in Java 19/20 → stabilized in Java 21.
+
+────────────────────────────────────────
+🔹 What are Virtual Threads?
+
+A virtual thread is a lightweight thread managed by the JVM (not 1:1 with an OS thread).
+
+Platform thread (old model):
+  Maps closely to an OS thread
+  Default stack often ~1MB each (depends on JVM/OS; set by -Xss)
+  → expensive: 1000 platform threads ≈ ~1GB stacks alone
+  Limited how many you can create
+
+Virtual thread:
+  Scheduled by the JVM onto carrier (platform) threads
+  Does NOT take ~1MB stack each
+  Uses a small, growable/shrinkable stack (typically KB-scale when shallow)
+  Cheap memory → can run thousands/millions for concurrent waiting work
+
+Simple idea:
+  Virtual thread blocks on I/O → can unmount from carrier
+  → carrier runs other virtual threads
+  → when I/O ready, virtual thread continues
+
+────────────────────────────────────────
+🔹 Why Virtual Threads?
+
+Traditional platform threads are costly for high concurrency
+(each often reserves ~1MB stack; each request = 1 platform thread is expensive).
+
+Virtual threads let you:
+  - Keep simple blocking/imperative code
+  - Scale better for I/O-bound servers
+  - Avoid rewriting everything to reactive (WebFlux) just for concurrency
+
+Best for:
+  HTTP calls, DB waits, file/network I/O, microservice fan-out
+
+Not magic for:
+  Heavy CPU-bound work (use bounded platform pools / careful parallelism)
+
+────────────────────────────────────────
+🔹 How to create
+
+1) Single virtual thread
+Thread vt = Thread.ofVirtual().start(() -> {
+    System.out.println("Running in: " + Thread.currentThread());
+});
+vt.join();
+
+// or
+Thread.startVirtualThread(() -> doWork());
+
+2) Executor (one virtual thread per task)
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    IntStream.range(1, 5).forEach(i ->
+        executor.submit(() -> {
+            Thread.sleep(1000);
+            System.out.println("Task " + i + " in " + Thread.currentThread());
+            return i;
+        })
+    );
+}
+
+3) Spring Boot 3.2+
+spring.threads.virtual.enabled=true
+→ Tomcat/Jetty can handle requests on virtual threads (where supported)
+
+────────────────────────────────────────
+🔹 Example
+
+public class VirtualThreadDemo {
+    public static void main(String[] args) throws InterruptedException {
+        Runnable task = () -> {
+            System.out.println("Running in: " + Thread.currentThread());
+        };
+
+        Thread vt = Thread.ofVirtual().start(task);
+        vt.join();
+    }
+}
+
+👉 Output (example):
+Running in: VirtualThread[#21]/runnable@ForkJoinPool-1-worker-1
+
+────────────────────────────────────────
+🔹 Platform vs Virtual (interview table)
+
+| Point        | Platform thread                         | Virtual thread                          |
+| ------------ | --------------------------------------- | --------------------------------------- |
+| Backed by    | OS thread                               | JVM + carrier platform pool             |
+| Stack memory | Often ~1MB default (-Xss; JVM/OS dependent) | Small growable stack (not ~1MB each) |
+| Cost         | High                                    | Low                                     |
+| Scale        | Hundreds–thousands                      | Very high (I/O-bound)                   |
+| Best for     | CPU / shared pools                      | Blocking I/O concurrency                |
+| API          | new Thread / pools                      | ofVirtual / VT executor                 |
+
+────────────────────────────────────────
+🔹 Pinning (important trap)
+
+Pinning = virtual thread stays stuck on its carrier and cannot unmount.
+
+Common causes:
+  - Blocking inside synchronized blocks/methods
+  - Some native/JNI frames
+
+Why bad:
+  Carrier thread is held → less concurrency benefit
+
+What to do:
+  - Don’t do long blocking I/O inside synchronized
+  - Prefer java.util.concurrent locks for contended sections
+  - Measure; fix hot pinned spots
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What are Virtual Threads?
+A: Lightweight JVM-managed threads (Java 21). Not 1:1 with OS threads.
+   Cheap to create; great for massive concurrent I/O.
+
+Q: When to use?
+A: I/O-bound services (vendor APIs, DB, network). Not for pure CPU-heavy tasks.
+
+Q: Virtual Threads vs WebFlux?
+A: WebFlux = reactive, non-blocking style, strong for streaming/back-pressure.
+   Virtual threads = keep imperative blocking code, scale waiting work.
+   Many teams use VT in domain services; Gateway may still be WebFlux.
+
+Q: Can Virtual Threads overload DB/vendor?
+A: Yes. Cheap threads ≠ unlimited safe load.
+   Still need timeouts, bulkheads, rate limits, pool sizing.
+
+Q: ThreadLocal concerns?
+A: Millions of virtual threads × large ThreadLocals = memory pressure.
+   Prefer scoped values (Java 21) / careful context propagation.
+
+────────────────────────────────────────
+🔹 Key benefits
+
+- High concurrency with lower thread cost
+- Simpler code than full reactive rewrite
+- Fits Spring Boot request handling + blocking integrations
+- Ideal for microservices calling many remote APIs
+
+────────────────────────────────────────
+🔹 Interview traps checklist
+
+[ ] “VTs make CPU faster” → False
+[ ] Unlimited fan-out without limits → can melt DB/APIs
+[ ] Long synchronized + blocking I/O → pinning
+[ ] Huge ThreadLocals everywhere → memory risk
+[ ] Enable in Spring without load test → measure first
+
+────────────────────────────────────────
+✅ Interview short answer
+
+“Virtual Threads are lightweight threads stabilized in Java 21 (Project Loom).
+They are managed by the JVM, so we can run a huge number of concurrent
+I/O-bound tasks without one OS thread per task. They keep blocking code simple,
+but we must avoid pinning, bound external calls, and still protect DB/vendor
+capacity.”

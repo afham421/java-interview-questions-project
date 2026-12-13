@@ -1,0 +1,204 @@
+Types of Lock (Java Concurrency)
+
+Related: `Synchronized`, `DeadLock`, `volatile keyword`,
+`wait() vs sleep()`, ShedLock (multi-pod) in job prep notes
+
+────────────────────────────────────────
+🔹 What is a Lock?
+
+A lock controls access to a critical section (shared data/code).
+
+Rule:
+  Only the thread that holds the lock may enter.
+  Others wait until the lock is released.
+
+Why needed?
+  Without locks → race conditions → wrong/corrupted shared state.
+
+Simple flow:
+  acquire lock → do work → release lock
+
+────────────────────────────────────────
+🔹 Intrinsic / Monitor Lock (synchronized)
+
+Built-in object monitor lock in Java.
+
+Ways:
+  - synchronized method → locks on `this` (instance) or Class (static)
+  - synchronized(obj) block → locks on given object
+
+Example:
+public synchronized void increment() {
+    count++;
+}
+
+public void increment() {
+    synchronized (this) {
+        count++;
+    }
+}
+
+Pros: simple, auto release (even on exception)
+Cons: less flexible (no tryLock, no fairness control, can’t interrupt while waiting easily)
+
+────────────────────────────────────────
+🔹 Explicit Lock — ReentrantLock (Lock interface)
+
+java.util.concurrent.locks.ReentrantLock
+
+Same thread can acquire the same lock multiple times (reentrant).
+Must unlock in finally.
+
+Example:
+private final ReentrantLock lock = new ReentrantLock();
+
+public void increment() {
+    lock.lock();
+    try {
+        count++;
+    } finally {
+        lock.unlock();
+    }
+}
+
+Useful extras:
+  tryLock()           → don’t block forever
+  tryLock(timeout)    → wait limited time
+  lockInterruptibly() → can respond to interrupt
+  new ReentrantLock(true) → fair lock (approx FIFO)
+
+Pros: more control than synchronized
+Cons: must remember unlock; more boilerplate
+
+────────────────────────────────────────
+🔹 ReadWriteLock — ReentrantReadWriteLock
+
+Allows:
+  - Many readers together (shared read lock)
+  - Only one writer (exclusive write lock)
+  - No readers while writing
+
+Best when reads >> writes.
+
+Example:
+private final ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
+private final Lock readLock = rw.readLock();
+private final Lock writeLock = rw.writeLock();
+
+public String get() {
+    readLock.lock();
+    try { return value; }
+    finally { readLock.unlock(); }
+}
+
+public void set(String v) {
+    writeLock.lock();
+    try { value = v; }
+    finally { writeLock.unlock(); }
+}
+
+────────────────────────────────────────
+🔹 StampedLock (Java 8+)
+
+Advanced lock with:
+  - read lock
+  - write lock
+  - optimistic read (no block first; validate later)
+
+Good for high-read, low-write performance tuning.
+More complex; easier to misuse than ReadWriteLock.
+
+────────────────────────────────────────
+🔹 Reentrant vs Non-reentrant (concept)
+
+Reentrant:
+  Same thread can lock again without deadlocking itself.
+  synchronized and ReentrantLock are reentrant.
+
+Non-reentrant:
+  Same thread locking twice can deadlock itself.
+  (You rarely build these yourself in Java apps.)
+
+────────────────────────────────────────
+🔹 Fair vs Unfair lock
+
+Unfair (default for ReentrantLock / synchronized behavior-ish):
+  A newly arriving thread may “barge” ahead of waiters → better throughput
+
+Fair:
+  Threads roughly get lock in order of request → less starvation, usually slower
+
+new ReentrantLock(true) // fair
+
+────────────────────────────────────────
+🔹 Optimistic vs Pessimistic (concept)
+
+Pessimistic lock:
+  Assume conflict → lock before update (synchronized / Lock)
+
+Optimistic:
+  Assume rare conflict → update with version check; retry if conflict
+  (DB optimistic locking @Version, StampedLock optimistic read)
+
+────────────────────────────────────────
+🔹 Spin lock (concept)
+
+Thread busy-waits (spins) until lock is free instead of sleeping.
+Useful only for very short waits; wastes CPU if wait is long.
+Java’s low-level sync may spin briefly then park.
+
+────────────────────────────────────────
+🔹 Distributed Lock (multi-JVM / multi-pod)
+
+Needed when many app replicas must run something only once
+(scheduler job, leader work).
+
+Examples:
+  - ShedLock (DB/Redis lock store) for @Scheduled
+  - Redis SET NX + TTL
+  - ZooKeeper / DB advisory locks
+
+Single-process synchronized / ReentrantLock does NOT protect across pods.
+
+────────────────────────────────────────
+🔹 Types of lock — summary table
+
+| Type                    | Scope        | When to use                          |
+| ----------------------- | ------------ | ------------------------------------ |
+| synchronized (monitor)  | One JVM      | Simple mutual exclusion              |
+| ReentrantLock           | One JVM      | tryLock, interruptible, fairness     |
+| ReadWriteLock           | One JVM      | Many reads, few writes               |
+| StampedLock             | One JVM      | Advanced high-read performance       |
+| Optimistic (version)    | App/DB       | Low contention updates               |
+| Distributed (ShedLock)  | Many pods    | Single scheduler / cluster mutex     |
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What is a lock?
+A: A concurrency control tool that allows only one thread (or controlled set)
+   into a critical section so shared data stays consistent.
+
+Q: synchronized vs ReentrantLock?
+A: Both mutual exclusion + reentrant.
+   ReentrantLock adds tryLock, timeout, interruptible lock, fairness option.
+   synchronized is simpler and auto-releases.
+
+Q: Can volatile replace a lock?
+A: No. volatile gives visibility for single reads/writes, not atomic compound
+   actions (like count++). Use locks/atomics for that.
+
+Q: What is deadlock related to locks?
+A: Two+ threads each hold a lock and wait for the other’s lock forever.
+   Avoid by consistent lock ordering, timeouts (tryLock), smaller critical sections.
+
+Q: Which lock for @Scheduled on Kubernetes (many replicas)?
+A: Distributed lock (e.g. ShedLock). Local ReentrantLock is not enough.
+
+────────────────────────────────────────
+✅ Interview short answer
+
+“A lock serializes access to shared state. In one JVM we use intrinsic locks
+(synchronized) or explicit locks (ReentrantLock, ReadWriteLock, StampedLock).
+For many pods we need a distributed lock like ShedLock/Redis so only one
+instance runs critical scheduled work.”

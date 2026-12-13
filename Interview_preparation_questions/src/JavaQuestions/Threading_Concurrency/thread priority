@@ -1,0 +1,99 @@
+Thread Priority (Java)
+
+Related: `DaemonThread.java`, Thread lifecycle, ExecutorService
+
+────────────────────────────────────────
+🔹 What is thread priority?
+
+A hint to the thread scheduler about which thread is more important.
+
+Range: int from 1 to 10
+
+Higher priority may get more CPU time — but it is NOT a guarantee.
+OS/JVM scheduler decides real ordering. Never use priority for correctness.
+
+────────────────────────────────────────
+🔹 Priority values (constants)
+
+| Constant               | Value | Meaning        |
+| ---------------------- | ----- | -------------- |
+| Thread.MIN_PRIORITY    | 1     | Lowest         |
+| Thread.NORM_PRIORITY   | 5     | Default        |
+| Thread.MAX_PRIORITY    | 10    | Highest        |
+
+You can also set any int from 1..10:
+  t.setPriority(7);
+
+Outside 1..10 → IllegalArgumentException
+
+────────────────────────────────────────
+🔹 Example
+
+Thread t = new Thread(() -> {
+    System.out.println("Running: " + Thread.currentThread().getName()
+            + " priority=" + Thread.currentThread().getPriority());
+});
+
+t.setPriority(Thread.MAX_PRIORITY); // 10
+// t.setPriority(Thread.MIN_PRIORITY); // 1
+// t.setPriority(Thread.NORM_PRIORITY); // 5
+
+t.start();
+System.out.println("Created priority=" + t.getPriority());
+
+────────────────────────────────────────
+🔹 Default / inheritance
+
+- New threads are usually NORM_PRIORITY (5), or inherit creator’s priority.
+- setDaemon(true) does NOT change priority.
+- Priority and daemon flag are separate concepts.
+
+────────────────────────────────────────
+🔹 Important interview truths
+
+1) Priority is only a hint — not guaranteed execution order.
+2) Don’t rely on priority to fix race conditions — use locks/atomics.
+3) On some OS/JVM setups, differences between priorities are weak/ignored.
+4) Starvation risk: very high-priority threads can delay low-priority ones.
+5) In production, prefer thread pools / ExecutorService / virtual threads
+   over manual priority micro-tuning.
+
+────────────────────────────────────────
+🔹 setPriority rules
+
+- Call before or after start? Allowed anytime on a live thread API-wise,
+  but changing running priorities is still only a hint.
+- Common practice in demos: set before start().
+- Invalid range → IllegalArgumentException.
+
+────────────────────────────────────────
+🔹 Daemon vs Priority (don’t mix them up)
+
+| Feature    | Daemon                         | Priority                    |
+| ---------- | ------------------------------ | --------------------------- |
+| Purpose    | JVM exit behavior              | Scheduler importance hint   |
+| Values     | true/false                     | 1..10                       |
+| API        | setDaemon / isDaemon           | setPriority / getPriority   |
+| Keeps JVM? | Daemon = no                    | Unrelated                   |
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What are Java thread priority values?
+A: 1 to 10. MIN=1, NORM=5 (default), MAX=10.
+
+Q: Does higher priority always run first?
+A: No. It is a hint only; OS/JVM scheduling is not guaranteed by priority.
+
+Q: Does setDaemon change priority?
+A: No. Separate settings.
+
+Q: Should we use priorities in business logic?
+A: No. Use proper concurrency controls; priorities are unreliable for logic.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“Java thread priorities range from 1 to 10 (MIN=1, NORM=5, MAX=10).
+They are only scheduling hints, not guarantees, so we don’t depend on them
+for program correctness.”

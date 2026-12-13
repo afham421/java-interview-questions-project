@@ -1,0 +1,103 @@
+12 — Behavioral + Your Project Stories (map to JD)
+
+Use STAR: Situation → Task → Action → Result
+
+────────────────────────────────────────
+🔹 Stories to prepare (from your resume)
+
+1) Salam DMS
+   Angle: enterprise workflows, document/state management, secure APIs,
+   clean service boundaries.
+
+2) Ufone B-SMS (OBD feature)
+   Angle: telecom messaging/outbound flows, reliability under load,
+   integration with operator systems (closest to BSS talk track).
+
+3) WhiteLabel
+   Angle: multi-tenant mindset, configuration per customer, reusable APIs.
+
+4) Citi Bank Reporting
+   Angle: regulated domain, accuracy, auditability, performance of reports.
+
+5) Vaadin → Spring Boot modernization
+   Angle: brownfield migration, risk control, incremental delivery,
+   maintainability.
+
+6) Billing / charging workflows
+   Angle: correctness, idempotency, money/state transitions, failure handling.
+
+7) JWT / RBAC implementation
+   Angle: security design, role model, protecting endpoints, tenant/user checks.
+
+8) Automation (~90% effort cut) + performance (~25%)
+   Angle: measure baseline → automate/optimize → verify impact.
+
+────────────────────────────────────────
+🔹 Likely behavioral questions
+
+Q: Tell me about yourself.
+A: Use pitch from file 00. End with why this UEM/backend role.
+
+Q: Why this role / company?
+A: “I like complex integration backends where security, reliability, and
+   multi-tenant data quality matter. This role combines Spring Boot platform
+   engineering with real device/UEM integrations — that’s the work I want.”
+
+Q: Describe a production incident you fixed.
+A: Pick real outage/perf issue. Show metrics → root cause → mitigation →
+   permanent fix → prevention (alert/test).
+
+Q: How do you handle disagreement in design review?
+A: Data over ego: clarify constraints, propose options/tradeoffs, spike if
+   needed, document decision.
+
+Q: Mentoring / code review example?
+A: JD asks for mentoring. Prepare: review checklist (correctness, security,
+   tenant isolation, tests, observability), coaching junior on PR feedback.
+
+Q: How do you write design docs?
+A: Problem, goals/non-goals, options, chosen design (diagram), sequence flows,
+   failure modes, security, rollout/rollback, observability, open questions.
+
+Q: Conflict between shipping fast and doing it right?
+A: Two-way vs one-way doors. Ship behind flag for reversible; slow down for
+   security/data migrations/public contracts.
+
+────────────────────────────────────────
+🔹 Gap answers (honest + strong)
+
+Q: No PostgreSQL?
+A: “I’ve done production MySQL/MariaDB + JPA deeply — indexing, transactions,
+   query tuning. Postgres concepts transfer; I’m already drilling EXPLAIN,
+   Flyway, and PostGIS basics for this role.”
+
+Q: No Ivanti?
+A: “No direct Ivanti yet. I’ve integrated telecom/banking external systems with
+   retries, auth, async processing, and audits. I’d ramp on Ivanti APIs via
+   sandbox + adapter contract tests in the first weeks.”
+
+Q: No Spring Cloud Gateway production?
+A: “I know API gateway responsibilities and Spring Web stack; I’ve prepared
+   Gateway routing/filters/rate-limit/auth patterns and can implement them
+   quickly on WebFlux.”
+
+Q: Years: JD says 6+, you have 5+?
+A: Don’t exaggerate. Emphasize depth: owned deliveries, security, messaging,
+   performance outcomes, mentoring readiness, senior engineering habits.
+
+────────────────────────────────────────
+🔹 Questions YOU should ask them
+
+1) Which UEM vendors are in production first (Neurons/EPMM/EPM/MTD)?
+2) Multi-tenant model: shared schema?
+3) Sync pattern today: webhooks, polling, or both?
+4) Gateway ownership: same team as domain services?
+5) On-call / incident expectations?
+6) What does success look like in 90 days?
+
+────────────────────────────────────────
+⭐ Closing line
+
+“I’m strongest at building secure, resilient Spring Boot backends and I’d
+apply that immediately to your UEM integrations while ramping on vendor-specific
+APIs and Postgres/PostGIS details.”

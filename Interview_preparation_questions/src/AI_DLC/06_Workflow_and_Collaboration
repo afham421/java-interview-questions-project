@@ -1,0 +1,85 @@
+06 — Workflow and Collaboration
+
+Related: `07_One_Way_and_Two_Way_Doors`, `04_Three_Phases`
+Skill Builder module: Workflow & Collaboration
+
+────────────────────────────────────────
+🔹 Core idea
+
+When AI can produce usable drafts in hours, the bottleneck becomes:
+  Can the team make good decisions fast enough?
+
+AI-DLC workflow:
+  AI proposes plan / design / code / ops suggestion
+  → humans approve at structured gates
+  → execute one step
+  → verify
+  → next
+
+Not a waterfall of siloed teams.
+Continuous cross-functional collaboration.
+
+────────────────────────────────────────
+🔹 Continuous workflow cycle (mental model)
+
+1) Context in (Intent, docs, constraints, prior plans)
+2) AI drafts plan with checkboxes
+3) Human gate: APPROVED / CHANGES / REJECTED
+4) AI executes ONE approved step
+5) Verify against AC / DoD / commands
+6) Update artefacts (plans, design, prompts.md)
+7) Repeat; escalate one-way-door decisions
+
+────────────────────────────────────────
+🔹 Who collaborates (and why collocation matters)
+
+Typical roles in the room (physical or virtual):
+  - Product Owner / business owner → Intent, priority, AC
+  - Developers → design/code review, feasibility
+  - Security / compliance → threat model, data class
+  - Ops / SRE → deployability, alarms, rollback
+
+Why speed matters:
+  AI waiting on a 3-day email chain destroys the value of Bolts.
+  Decision latency becomes the new critical path.
+
+────────────────────────────────────────
+🔹 Decision speed = competitive advantage
+
+Two speeds (Amazon leadership idea, used in AI-DLC training):
+
+  Two-way door  → decide fast (small group / light check)
+  One-way door  → slow down (deep review, more stakeholders)
+
+Full treatment: `07_One_Way_and_Two_Way_Doors`
+
+Rule of thumb in Mob sessions:
+  Label every non-trivial choice as one-way or two-way out loud.
+  Match process weight to irreversibility.
+
+────────────────────────────────────────
+🔹 Rituals that keep flow
+
+Mob Elaboration (Inception):
+  clarify → stories/AC → NFRs → risks → Units → Bolts
+
+Mob Construction (Construction):
+  domain → logical/ADR → code → tests → demo → merge
+
+Standing rule:
+  No silent scope expansion. AI must ask when unclear.
+
+────────────────────────────────────────
+🔹 Collaboration anti-patterns
+
+❌ PO throws Intent over wall; team + AI invent everything alone
+❌ Security review only at the end
+❌ “AI decided” with no named human approver
+❌ Treating every naming tweak like a board decision
+❌ Treating schema/billing like a casual two-way door
+
+────────────────────────────────────────
+🔹 Space for your course notes
+
+Module 4 Workflow / collaboration:
+  -

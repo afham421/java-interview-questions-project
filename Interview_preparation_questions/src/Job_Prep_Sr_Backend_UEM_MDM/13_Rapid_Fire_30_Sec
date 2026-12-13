@@ -1,0 +1,68 @@
+13 — Rapid-Fire 30-Second Answers (revision sheet)
+
+Use night before interview. Say out loud.
+
+────────────────────────────────────────
+Java / Spring
+• Java 21: LTS + virtual threads for I/O-heavy APIs; records/pattern matching.
+• Boot 3: Java 17+, jakarta.*, Security 6, better observability; migrate carefully.
+• Testing: JUnit 5 + Mockito + Spring Boot Test; Testcontainers for realism.
+
+Architecture
+• Hexagonal: domain center; ports interfaces; adapters for REST/gRPC/DB/vendor.
+• Why: swap Ivanti/BSS systems without rewriting business rules.
+
+Resilience
+• Timeout + retry (idempotent only) + circuit breaker + fallback + rate limit.
+• Protect pods from flaky vendor APIs; measure with Micrometer.
+
+Data
+• Postgres multi-tenant: tenant_id everywhere; composite indexes; no leaks.
+• Flyway: versioned forward migrations; expand/contract for zero downtime.
+• PostGIS: geofence/location queries with spatial indexes.
+
+Redis / Jobs
+• Redis: cache + counters + coordination; TTL; handle Redis outage safely.
+• ShedLock: one scheduler runner across many pods; jobs must be idempotent.
+
+Kafka / gRPC
+• Kafka: async decouple + spike absorb; idempotent consumers; DLT; outbox.
+• gRPC: internal typed HTTP/2 APIs; REST at external edge.
+
+Gateway
+• Spring Cloud Gateway: route, auth, rate-limit, TLS, timeouts — keep thin.
+
+Security
+• JWT authn + RBAC authz + tenant checks; short TTL; validate inputs.
+• SAML for enterprise browser SSO; OAuth2/JWT for APIs.
+• Secrets in vault/K8s; patch CVEs; audit privileged actions.
+
+Observability
+• Metrics (RED) + JSON logs + correlation IDs + SIEM audit events.
+• Debug: metrics → correlated logs → fix → alert.
+
+DevOps
+• Docker non-root image → K8s/OpenShift probes/secrets → GitLab CI gates.
+• JMeter before risky release; size capacity with evidence.
+
+UEM domain
+• Enroll → policy/app → compliance → secure actions; MTD adds threat signals.
+• Integrate via adapters; reconcile with webhooks + batch sync.
+
+Your pitch
+• 5+ years Java/Spring microservices for telecom/banking; JWT/RBAC; Kafka;
+  Docker/K8s; delivered DMS/B-SMS/WhiteLabel/Citi reporting; automation &
+  performance wins; ready for Java 21/Boot 3 UEM backend work.
+
+────────────────────────────────────────
+🔹 Day-before checklist
+
+[ ] Pitch + 2 project STAR stories
+[ ] Draw hexagonal + gateway + Kafka flow on paper
+[ ] Explain CB/retry/timeout with vendor outage example
+[ ] Explain multi-tenant leak prevention
+[ ] Explain ShedLock need on 5 replicas
+[ ] Explain JWT vs SAML in one minute
+[ ] UEM glossary: enrollment, policy, compliance, MTD, wipe/lock
+[ ] Honest gap lines: Postgres/Ivanti/Gateway ramp plan
+[ ] 3 questions for interviewer

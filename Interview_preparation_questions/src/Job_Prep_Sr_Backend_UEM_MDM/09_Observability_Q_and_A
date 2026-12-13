@@ -1,0 +1,79 @@
+09 — Observability (Metrics / Logs / Audit / SIEM) — Interview Q&A
+
+JD: Micrometer/Prometheus, structured JSON logs, correlation IDs,
+SIEM audit events, production troubleshooting
+
+────────────────────────────────────────
+🔹 Three pillars (+ audit)
+
+Q: Metrics vs logs vs traces?
+A: Metrics: aggregates (latency, error rate, saturation) — Prometheus.
+   Logs: detailed events — structured JSON.
+   Traces: request path across services — correlation/trace IDs.
+   Audit: security/business-significant actions for SIEM/compliance.
+
+Q: What is Micrometer?
+A: Metrics facade in Spring. Exports to Prometheus and others.
+   Use timers, counters, gauges for HTTP, DB, Kafka, circuit breakers.
+
+Q: What do you measure for a backend?
+A: RED: Rate, Errors, Duration for APIs.
+   USE: Utilization, Saturation, Errors for pools/CPU.
+   Business: enrollments success, vendor API failures, job lag, cache hit ratio.
+
+Q: Actuator endpoints?
+A: /health, /metrics, /info (and others). Secure them in production.
+   Readiness vs liveness probes for Kubernetes.
+
+────────────────────────────────────────
+🔹 Structured logging + correlation
+
+Q: Why JSON logs?
+A: Machine-parseable in ELK/Loki/Splunk. Easy to query fields
+   (tenantId, deviceId, vendor, status).
+
+Q: Correlation ID — how?
+A: Generate/accept X-Correlation-Id at gateway; put in MDC; include in every
+   log and outbound call header. Lets you stitch one request across services.
+
+Q: Logging anti-patterns?
+A: Logging secrets/tokens/PII, huge payloads, unstructured text only,
+   log-and-throw duplicates, missing context on errors.
+
+────────────────────────────────────────
+🔹 SIEM / audit
+
+Q: What audit events matter in UEM?
+A: Login failures, privilege changes, policy pushes, remote wipe/lock,
+   compliance overrides, cross-tenant access denials, secret/config changes.
+
+Q: How to emit SIEM-friendly events?
+A: Stable event name, actor, tenant, target resource, outcome, timestamp,
+   correlationId, source IP. Send to log pipeline/Splunk; never best-effort
+   only in memory.
+
+────────────────────────────────────────
+🔹 Production debugging story template
+
+1) Symptom: latency/error spike on endpoint X
+2) Metrics: p95, error rate, dependency failures, pool waits
+3) Logs: filter by correlationId / tenant
+4) Narrow: code bug vs dependency vs data vs capacity
+5) Mitigate: rollback / disable feature / scale / circuit open
+6) Fix + test + postmortem note
+
+────────────────────────────────────────
+🔹 Scenario
+
+Q: Customers report slow device inventory page.
+A: Check gateway/service p95, Postgres slow queries, Redis hit rate,
+   Ivanti API latency, thread/pool saturation. Fix the real bottleneck;
+   don’t add replicas blindly if DB is the limit.
+
+────────────────────────────────────────
+⭐ 30-second answer
+
+“I instrument services with Micrometer/Prometheus, emit structured JSON logs
+with correlation IDs, and send security-relevant audit events to SIEM.
+In production I debug with metrics first, then correlated logs, then fix and
+add alerts so the same issue is visible next time.”

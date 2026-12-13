@@ -1,0 +1,141 @@
+start() and run()
+
+Related (more detail): `thread.start() vs thread.run()`,
+`Runnable vs Thread`, `Threads_LifeCycle`, `virtual threads`
+
+Classic Java multithreading interview question.
+
+Both end up executing the task code in run(),
+but only start() creates a new thread.
+
+────────────────────────────────────────
+🔹 1) What is run()?
+
+- Normal method that holds the task code
+- Calling run() yourself does NOT create a new thread
+- Executes on the current thread (often main)
+
+Example:
+class MyThread extends Thread {
+    public void run() {
+        System.out.println("Thread running");
+    }
+}
+
+MyThread t = new MyThread();
+t.run();   // method call only
+
+What happens?
+  - Runs in main thread
+  - No multithreading
+  - Just like calling any other method
+
+────────────────────────────────────────
+🔹 2) What is start()?
+
+- Creates/schedules a new thread
+- JVM calls run() on that new thread
+- True concurrent execution with the caller
+
+Example:
+MyThread t = new MyThread();
+t.start();
+
+What happens?
+  - New thread created
+  - run() executes asynchronously
+  - Real multithreading
+
+────────────────────────────────────────
+🔹 3) Side-by-side
+
+| Feature            | run()              | start()                    |
+| ------------------ | ------------------ | -------------------------- |
+| Creates new thread | No                 | Yes                        |
+| Who calls run()?   | You (direct call)  | JVM (after start)          |
+| Runs on            | Current thread     | New separate thread        |
+| Asynchronous       | No                 | Yes                        |
+| Use for            | Normal method call | Starting multithreading    |
+| Call twice?        | Allowed            | start() twice → exception  |
+
+────────────────────────────────────────
+🔹 4) Output example (important)
+
+class Test extends Thread {
+    public void run() {
+        System.out.println(Thread.currentThread().getName());
+    }
+
+    public static void main(String[] args) {
+        Test t1 = new Test();
+        Test t2 = new Test();
+
+        t1.run();    // still main
+        t2.start();  // new thread (e.g. Thread-0)
+    }
+}
+
+Possible output:
+main
+Thread-0
+
+────────────────────────────────────────
+🔹 5) Internal idea (short)
+
+start():
+  check state is NEW → create/schedule thread → JVM invokes run() there
+  after finish → TERMINATED → cannot start again
+
+run():
+  just execute method body now on current thread
+  does not move Thread into “started worker” lifecycle by itself
+
+Remember:
+  Override run() = WHAT to do
+  Call start()  = WHERE it runs (new thread)
+
+────────────────────────────────────────
+🔹 6) Interview traps
+
+Q: Can we call start() twice?
+t.start();
+t.start(); // No
+
+A: IllegalThreadStateException. A Thread instance can be started only once.
+   Create a new Thread (or use ExecutorService) for another run.
+
+Q: If run() has the logic, why not call run()?
+A: Because then there is no new thread — no concurrency.
+
+Q: Who calls run() after start()?
+A: The JVM / new thread runtime — not your main code directly.
+
+Q: Does this change with virtual threads (Java 21)?
+A: Same rule. Thread.ofVirtual().start(task) starts execution.
+   Calling run() yourself still won’t create a new thread.
+
+────────────────────────────────────────
+🔹 7) Correct usage
+
+// preferred quick style
+new Thread(() -> {
+    System.out.println("Running in new thread");
+}).start();
+
+// production style
+ExecutorService pool = Executors.newFixedThreadPool(4);
+pool.submit(() -> doWork());
+pool.shutdown();
+
+────────────────────────────────────────
+🟢 Summary
+
+- Never call run() when you intend to start a thread
+- Always call start() for multithreading
+- run() = task body; start() = start the worker that runs that body
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“run() executes code like a normal method on the current thread, while
+start() creates a new thread and the JVM invokes run() on that thread.”

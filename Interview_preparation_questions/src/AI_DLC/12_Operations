@@ -1,0 +1,57 @@
+12 — Operations (Run Like Production)
+
+Related: `04_Three_Phases`, `src/AWS/AWS EC2`, RDS / S3 notes
+
+────────────────────────────────────────
+🔹 Goal
+
+Deploy, observe, maintain.
+AI assists with detection and suggestions.
+Humans approve risky changes and own accountability.
+
+────────────────────────────────────────
+🔹 Operations loop
+
+1) Package Deployment Units
+   jar/container + IaC (Terraform / CDK / CloudFormation)
+   AI drafts → you approve (often one-way: prod topology)
+
+2) Deploy staging first
+   health checks, smoke tests, rollback rehearsal
+
+3) Observability
+   metrics, logs, traces
+   alarms example: CPU > 80% → scale out
+   (see `AWS EC2` Auto Scaling notes)
+
+4) AI ops assistant mode
+   AI suggests: scale, restart, slow-SQL fix, config tweak
+   YOU approve before prod changes
+   Classify door type every time
+
+5) Incident habit
+   runbook + postmortem note in aidlc-docs/
+   feed learnings back into risks.md / NFRs
+
+────────────────────────────────────────
+🔹 What AI may suggest vs what humans must gate
+
+Often two-way (after light check):
+  - Add a dashboard panel
+  - Increase log verbosity temporarily in staging
+  - Restart a unhealthy staging task
+
+Usually one-way:
+  - Prod scale policy that burns cost / drops capacity
+  - Schema migration on live data
+  - Security group opening 0.0.0.0/0
+  - Disable Multi-AZ / backups to “fix tonight”
+
+────────────────────────────────────────
+🔹 Ops Definition of Done (minimal)
+
+[ ] Staging smoke green
+[ ] Health checks wired
+[ ] At least one actionable alarm
+[ ] Rollback path known
+[ ] Prod change has named human approver

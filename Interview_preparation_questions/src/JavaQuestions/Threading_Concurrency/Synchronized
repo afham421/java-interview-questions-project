@@ -1,20 +1,205 @@
-In Java, synchronization is used to control the access of multiple threads to shared resources.
- It ensures that only one thread can access the synchronized block or method at a time, preventing thread interference and data inconsistency.
+Synchronized (Java)
 
-You can synchronize a method or block of code like this:
+Related: `types of lock`, `volatile keyword`, `DeadLock`,
+`wait() vs sleep()`, `ReentrantLock` (in types of lock)
 
-Synchronized Method:
+────────────────────────────────────────
+🔹 What is synchronized?
+
+Synchronization controls access of multiple threads to shared resources.
+
+It ensures only one thread at a time executes a synchronized method/block
+on the same lock object — preventing race conditions and data inconsistency.
+
+Uses the object’s intrinsic / monitor lock.
+
+Flow:
+  acquire monitor lock → critical section → release lock (auto, even on exception)
+
+────────────────────────────────────────
+🔹 Why needed?
+
+Without sync, this is not atomic:
+  count++; // read-modify-write race
+
+Two threads can interleave and lose updates.
+
+────────────────────────────────────────
+🔹 1) Synchronized method
 
 public synchronized void syncMethod() {
     // critical section
+    // lock = this (instance method)
 }
 
-
-Synchronized Block:
-
-public void method() {
-    synchronized(this) {
+Equivalent idea:
+public void syncMethod() {
+    synchronized (this) {
         // critical section
     }
 }
-In the synchronized block, this refers to the current object; you can also lock on other objects.
+
+Static synchronized method:
+public static synchronized void staticSync() {
+    // lock = Class object (MyClass.class)
+}
+
+────────────────────────────────────────
+🔹 2) Synchronized block
+
+public void method() {
+    synchronized (this) {
+        // critical section
+    }
+}
+
+You can lock on another object (often better):
+private final Object lock = new Object();
+
+public void method() {
+    synchronized (lock) {
+        // critical section
+    }
+}
+
+Prefer dedicated lock objects over exposing `this` when possible
+(callers can’t accidentally sync on your instance and deadlock with you).
+
+────────────────────────────────────────
+🔹 Method vs block
+
+| Point            | synchronized method          | synchronized block              |
+| ---------------- | ---------------------------- | ------------------------------- |
+| Lock object      | this / Class (static)        | Any object you choose           |
+| Scope            | Whole method                 | Only needed lines               |
+| Flexibility      | Lower                        | Higher (finer critical section) |
+| Performance idea | May lock too much            | Lock only what must be mutual   |
+
+Interview line:
+  Prefer synchronized blocks with small critical sections when only part
+  of the method needs mutual exclusion.
+
+────────────────────────────────────────
+🔹 Reentrancy
+
+synchronized is reentrant:
+  same thread can acquire the same monitor again without deadlocking itself.
+
+Example:
+public synchronized void a() { b(); }
+public synchronized void b() { /* ok, same thread already holds this */ }
+
+────────────────────────────────────────
+🔹 What synchronized guarantees
+
+1) Mutual exclusion — one thread in critical section per lock
+2) Visibility (happens-before) — unlock makes writes visible to next lock holder
+   (memory visibility, not only “one at a time”)
+
+So synchronized gives atomicity for the protected section + visibility.
+
+────────────────────────────────────────
+🔹 synchronized vs volatile
+
+| Point        | synchronized                      | volatile                          |
+| ------------ | --------------------------------- | --------------------------------- |
+| Mutual excl. | Yes                               | No                                |
+| Atomicity    | Yes for whole critical section    | Only for single read/write        |
+| Visibility   | Yes                               | Yes                               |
+| count++ safe?| Yes (inside sync)                 | No (still race)                   |
+
+volatile ≠ lock.
+Use volatile for simple flags (e.g. running); use synchronized/locks for compound actions.
+
+────────────────────────────────────────
+🔹 synchronized vs ReentrantLock
+
+| Point           | synchronized                | ReentrantLock                     |
+| --------------- | --------------------------- | --------------------------------- |
+| Unlock          | Automatic                   | Must unlock in finally            |
+| tryLock/timeout | No                          | Yes                               |
+| Interruptible   | Waiting not interruptible easily | lockInterruptibly()          |
+| Fairness option | No                          | Yes (fair lock constructor)       |
+| Condition queues| wait/notify on same object  | multiple Condition objects        |
+
+Use synchronized for simple cases.
+Use ReentrantLock when you need tryLock / fairness / advanced control.
+
+────────────────────────────────────────
+🔹 wait() / notify() need synchronized
+
+wait/notify/notifyAll must be called while holding the object’s monitor:
+
+synchronized (lock) {
+    while (!ready) {
+        lock.wait(); // releases lock while waiting; re-acquires before return
+    }
+}
+
+See: `wait() vs sleep()`
+
+────────────────────────────────────────
+🔹 Common traps
+
+1) Syncing on different objects → no mutual exclusion
+2) synchronized(a) then synchronized(b) in opposite order → deadlock
+3) Making every method synchronized → over-locking, poor performance
+4) Syncing on String literals / boxed Integer → unexpected shared locks
+5) Assuming synchronized makes whole class “thread-safe” if not all shared
+   access paths are protected
+6) Calling long I/O / remote APIs inside synchronized → holds lock too long
+7) static sync and instance sync use DIFFERENT locks (Class vs this)
+
+────────────────────────────────────────
+🔹 Mini example (safe counter)
+
+public class Counter {
+    private int count = 0;
+    private final Object lock = new Object();
+
+    public void increment() {
+        synchronized (lock) {
+            count++;
+        }
+    }
+
+    public int get() {
+        synchronized (lock) {
+            return count;
+        }
+    }
+}
+
+(Or use AtomicInteger for this specific case.)
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What does synchronized do?
+A: Gives mutual exclusion on an object monitor and establishes happens-before
+   visibility between unlock and the next lock.
+
+Q: Difference between synchronized method and block?
+A: Method locks whole method on this/Class; block can lock a chosen object
+   and only a smaller critical section.
+
+Q: Can two threads enter two different synchronized methods on same object?
+A: No — both need the same `this` monitor (for instance synced methods).
+   One waits for the other.
+
+Q: Can one thread enter static synchronized while another enters instance synchronized?
+A: Yes — different locks (Class object vs instance).
+
+Q: Is synchronized reentrant?
+A: Yes.
+
+Q: Does synchronized prevent deadlock?
+A: No. Bad lock ordering can still deadlock.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“synchronized uses an object’s intrinsic lock so only one thread at a time
+runs the critical section on that lock, and it also provides memory visibility;
+prefer small synchronized blocks, and use ReentrantLock when you need tryLock
+or more advanced control.”

@@ -1,0 +1,50 @@
+17 — Prompt Patterns and Anti-Patterns
+
+Related: `08_Best_Practices`, `16_Pro_Playbook`
+
+────────────────────────────────────────
+🔹 Prompt patterns that make you look pro
+
+1) Plan-first
+   “Write plan with checkboxes. Stop for APPROVED.”
+
+2) Bound the box
+   “Only Unit: Billing. Do not touch Auth or Reporting.”
+
+3) Context pack
+   Attach: intent.md + stories + nfrs + relevant design file
+
+4) Diff mindset
+   “Show files you will change first. Wait.”
+
+5) Verify contract
+   “After implementation, give exact commands to verify AC-1..AC-n.”
+
+6) Loss-function review
+   “List risks of this change and what could break billing.”
+
+7) Door label
+   “Classify this change as one-way or two-way door before proposing execution.”
+
+8) Brownfield honesty
+   “Reverse-engineer static + dynamic models only. Do not rewrite yet.”
+
+────────────────────────────────────────
+🔹 Pro anti-patterns (avoid)
+
+❌ One mega-prompt: “Build entire BSMS”
+❌ Accepting code you don’t understand
+❌ Skipping Walking Skeleton
+❌ No AC → can’t verify
+❌ AI changes unrelated modules
+❌ No prompts.md / no plan history (context dies next chat)
+❌ Prod apply from AI without approval
+❌ Treating billing/schema/security as casual two-way doors
+❌ Measuring success only by “AI typed faster”
+
+────────────────────────────────────────
+🔹 Recovery prompts (when AI drifts)
+
+  “Stop. Revert scope to Unit X only. Re-list remaining checklist items.”
+  “Show diff vs plan. What did you do that was not approved?”
+  “Rewrite AC-3 as a testable criterion; then propose tests only.”

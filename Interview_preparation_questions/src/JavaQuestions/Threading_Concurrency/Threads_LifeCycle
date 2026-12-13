@@ -1,0 +1,192 @@
+Thread Lifecycle / Thread States (Java)
+
+Related: `start() and run()`, `Synchronized`, `wait() vs sleep()`,
+`Stop() deprecated after java 11 , solution`, `ThreadImplementation.java`
+
+Enum: java.lang.Thread.State
+Check anytime: thread.getState()
+
+Flow (simple):
+  NEW → RUNNABLE → BLOCKED / WAITING / TIMED_WAITING → TERMINATED
+
+Important:
+  Java Thread.State has NO separate “RUNNING”.
+  RUNNABLE means ready to run OR currently executing on CPU.
+
+────────────────────────────────────────
+🔹 1) NEW
+
+Meaning:
+  Thread object created, but start() not called yet.
+  Not alive as an executing thread.
+
+How you get here:
+  Thread t = new Thread(() -> { ... });
+
+Notes:
+  Calling run() yourself does NOT move it through normal start lifecycle
+  as a new worker (it just runs on current thread).
+  Only start() moves NEW → RUNNABLE.
+
+────────────────────────────────────────
+🔹 2) RUNNABLE
+
+Meaning:
+  Thread is eligible to run.
+  It may be:
+    - waiting for CPU (ready), or
+    - actually running on a core
+  Both are RUNNABLE in Java’s API.
+
+How you get here:
+  t.start();
+  or returning from sleep/wait/blocking lock acquisition
+
+Notes:
+  Scheduler decides when it truly runs.
+  Virtual threads also use the same state model from an API view.
+
+────────────────────────────────────────
+🔹 3) BLOCKED
+
+Meaning:
+  Thread wants to enter a synchronized method/block
+  but another thread currently holds that monitor lock.
+
+How you get here:
+  Thread A holds synchronized(lock) { ... }
+  Thread B tries synchronized(lock) { ... } → B is BLOCKED
+
+Leaves BLOCKED → RUNNABLE when lock becomes available and acquired.
+
+Not the same as WAITING:
+  BLOCKED = waiting for a monitor lock
+  WAITING = voluntarily waiting for a signal / join (lock already handled via wait semantics)
+
+────────────────────────────────────────
+🔹 4) WAITING
+
+Meaning:
+  Thread waits indefinitely for another thread to do something.
+  No timeout.
+
+Common ways:
+  object.wait()           // inside synchronized; releases monitor while waiting
+  thread.join()           // wait forever for thread to finish
+  LockSupport.park()      // until unpark
+
+Example:
+  t.join(); // current thread WAITING until t terminates
+
+Leaves WAITING → RUNNABLE when notified / joined thread ends / unparked
+(and after re-acquiring monitor if wait was used).
+
+────────────────────────────────────────
+🔹 5) TIMED_WAITING
+
+Meaning:
+  Same idea as waiting, but with a timeout.
+
+Common ways:
+  Thread.sleep(1000)
+  object.wait(1000)
+  thread.join(1000)
+  LockSupport.parkNanos(...)
+  BlockingQueue.poll(timeout, unit) may lead to timed waits internally
+
+Example:
+  Thread.sleep(1000); // current thread TIMED_WAITING
+
+Leaves TIMED_WAITING → RUNNABLE when:
+  time expires, or it is interrupted/notified/unparked earlier
+
+────────────────────────────────────────
+🔹 6) TERMINATED
+
+Meaning:
+  Thread has finished (run() completed normally or ended with exception).
+
+Notes:
+  Cannot call start() again → IllegalThreadStateException
+  Create a new Thread / submit new task to executor for more work
+  Do NOT use Thread.stop() (deprecated/disabled) to “force terminate”
+
+────────────────────────────────────────
+🔹 Transition diagram
+
+NEW
+  -- start() --> RUNNABLE
+
+RUNNABLE
+  -- needs sync lock held by other --> BLOCKED
+  -- wait()/join()/park() ----------> WAITING
+  -- sleep()/wait(t)/join(t) -------> TIMED_WAITING
+  -- run() finishes / fatal error --> TERMINATED
+
+BLOCKED
+  -- lock acquired -----------------> RUNNABLE
+
+WAITING / TIMED_WAITING
+  -- notified / timeout / join done /
+     interrupt / unpark -----------> RUNNABLE
+     (wait path: must re-acquire monitor first)
+
+────────────────────────────────────────
+🔹 BLOCKED vs WAITING vs TIMED_WAITING (interview table)
+
+| State          | Why paused                         | Has timeout? | Typical API              |
+| -------------- | ---------------------------------- | ------------ | ------------------------ |
+| BLOCKED        | Waiting to enter synchronized      | No           | synchronized lock busy   |
+| WAITING        | Waiting for signal / join forever  | No           | wait(), join()           |
+| TIMED_WAITING  | Waiting with max time              | Yes          | sleep(), wait(t), join(t)|
+
+────────────────────────────────────────
+🔹 Mini demo
+
+public class ThreadLifecycleDemo {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(1000); // TIMED_WAITING
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "demo");
+
+        System.out.println(t.getState()); // NEW
+        t.start();
+        System.out.println(t.getState()); // RUNNABLE (or quickly TIMED_WAITING)
+        Thread.sleep(100);
+        System.out.println(t.getState()); // TIMED_WAITING (likely)
+        t.join();
+        System.out.println(t.getState()); // TERMINATED
+    }
+}
+
+────────────────────────────────────────
+🔹 Interview Q&A
+
+Q: What are Java thread states?
+A: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED.
+
+Q: Is there a RUNNING state?
+A: Not in Thread.State. Running threads are still RUNNABLE.
+
+Q: Difference between BLOCKED and WAITING?
+A: BLOCKED waits for a monitor lock. WAITING waits for a notify/join/unpark
+   (indefinite), after voluntarily waiting.
+
+Q: sleep vs wait state?
+A: sleep → TIMED_WAITING and keeps locks it already holds.
+   wait → WAITING/TIMED_WAITING and releases the monitor it waited on.
+
+Q: Can a TERMINATED thread be restarted?
+A: No. Create a new Thread/task.
+
+────────────────────────────────────────
+✅ One-line interview answer
+
+“A Java thread moves NEW → RUNNABLE after start(); it may become BLOCKED
+waiting for a synchronized lock, or WAITING/TIMED_WAITING on wait/join/sleep,
+and finally TERMINATED when run() finishes — with no separate RUNNING state
+in Thread.State.”
